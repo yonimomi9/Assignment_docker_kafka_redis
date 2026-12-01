@@ -1,0 +1,122 @@
+# DASHOP
+
+Fullstack final project for a course. A network-access-control style admin dashboard: a login screen, a stations table (blocked / temporarily released devices), user administration and a message board.
+
+The point of the project is a **correct fullstack structure** (layers, OOP, dependency injection, a real client-server integration). It is NOT to build real NAC logic. "Blocked" and "Released" are just a status field in a JSON file. All data is sample data.
+
+## Read first
+
+- `docs/PLAN.md` – the stages. **Work through them one at a time.**
+- `docs/ARCHITECTURE.md` – the full architecture document (Hebrew). This file is the short version.
+- `docs/design/*.png` – the Figma screens. The UI must match them. If you need exact values (colors, sizes, spacing), ask the user to paste the Figma CSS for that frame instead of guessing.
+
+## Stack
+
+- Backend: C#, ASP.NET Core Web API on .NET 10, Controllers, JWT Bearer auth, BCrypt.Net-Next, built-in OpenAPI.
+- Frontend: Angular 22 (standalone components, signals, TypeScript), Angular Router, HttpClient, Reactive Forms, plain CSS with design tokens, Rubik font (`@fontsource/rubik`). No UI library, no NgRx.
+- Data: JSON files in `backend/Dashop.Api/Data/`. **No database, no Docker.**
+- Tooling: Node 26, npm 11, .NET SDK 10, Angular CLI 22.3.
+
+## Repository layout
+
+```
+backend/
+  Dashop.slnx
+  Dashop.Api/
+    Program.cs  appsettings.json
+    Controllers/  Services/ (+Interfaces/)  Repositories/ (+Interfaces/)
+    Models/  Dtos/  Infrastructure/ (+Options/)  Middleware/  Extensions/  Data/
+frontend/
+  proxy.conf.json
+  src/app/ core/  layout/  features/  shared/
+docs/
+```
+
+The repo may currently contain only the default templates. Stage 0 inspects what exists and arranges it into this layout.
+
+## Backend rules
+
+- Layers: Controller -> Service -> Repository -> `JsonFileStore<T>`. A layer depends only on the **interface** of the layer below it.
+- Controllers: HTTP only, no business logic, return DTOs. Entities never leave the API.
+- Entities hold their own rules (`Station.Release(hours, now)`, `Station.Block()`, `Station.IsReleaseExpired(now)`), private setters.
+- Constructor injection only. No static state, no `new` of services.
+- Registration lives in `Extensions/ServiceCollectionExtensions.cs`, called from `Program.cs`.
+- Lifetimes: `TimeProvider`, `JsonFileStore<T>`, repositories, `IPasswordHasher`, `ITokenService` = Singleton. Services = Scoped.
+- `JsonFileStore<T>`: one instance per file, `SemaphoreSlim` lock, atomic write (temp file then replace).
+- Errors: one `ExceptionHandlingMiddleware` returning RFC 7807 `ProblemDetails`. Validation with Data Annotations on DTOs.
+- Shared service: `IMessageService` is used by `StationService` and `UserService` to write board messages after real actions.
+- JSON is camelCase, same field names as the client models.
+- Expired releases: on every `GET /api/stations`, a Released station whose `releasedUntil` has passed is set back to Blocked and saved. No background service.
+
+## API
+
+| Method | Route | Access | Notes |
+|---|---|---|---|
+| POST | /api/auth/login | public | `{email, password}` -> `{token, expiresAt, user}`; 401 on failure |
+| GET | /api/stations | any user | `status` (Blocked/Released), `search`, `sortBy`, `sortDir` |
+| POST | /api/stations/release | any user | `{ids, hours}` hours is 1 or 10; works on Blocked and Released (renews) |
+| GET | /api/users | Admin | `search`, `sortBy`, `sortDir`, `page`, `pageSize` -> `{items, total, page, pageSize}` |
+| POST | /api/users | Admin | `{username, firstName, lastName, email}`; initial password from config |
+| PUT | /api/users/{id} | Admin | same fields |
+| DELETE | /api/users/{id} | Admin | 204; cannot delete yourself |
+| GET | /api/messages | any user | `advanced` true/false, newest first |
+
+Rules: email and username are unique (409 otherwise). All routes except login require a JWT (60 minutes).
+
+## Data
+
+- `users.json`: id, username, firstName, lastName, email, passwordHash, roles[], segments[]
+- `stations.json`: id, mac, ip, switchDetails, operatingSystem, faculty, blockType, status (Blocked/Released), releasedUntil
+- `messages.json`: id, type (info/error/success/segment/user/station), text, isAdvanced, createdAt
+
+Files are created from sample data on first run by a seeder (each stage seeds its own file). The `faculty` column keeps the name from the design and means the block reason.
+
+## Frontend rules
+
+- Flow: Component -> Store (signals) -> Service (HttpClient) -> API. Components never call HttpClient.
+- Pages are standalone components named `*.page.ts` (`ng generate component ... --type=page`). One folder per screen under `features/`.
+- `core/` = global singletons (auth). `shared/` = reusable UI (dialog, confirm-dialog, tabs, search-input, page-header, card, countdown pipe).
+- Page stores are provided at page level. Auth state is a root service with a `currentUser` signal.
+- Routes: `/login` public; `/stations/blocked`, `/stations/released` need login; `/admin/users` and `/admin/:section` need login + Admin; `/home`, `/tasks` need login; everything else redirects to `/stations`.
+- Dev: the Angular dev server proxies `/api` to `http://localhost:5080`, so no CORS.
+- Customize Columns is client only (localStorage). The Stations list refreshes on the chosen interval; the Released countdown is computed in the client from `releasedUntil`.
+- Pages with no Figma design (Home, Tasks, Admin: Preferences, Roles, Maintenance, ForeScout, Policies, Segments, KeyCloak, Cache, Logs) are simple pages built from `page-header` + `card` with static sample content.
+- Fix the design typos in menu labels: "Cahce" -> "Cache", "KeyCloack" -> "KeyCloak".
+- Language button is shown as in the design; switching language is out of scope.
+
+## How we work (important)
+
+The user is a student who wants to **understand, check and see** every step. Rules:
+
+1. **One stage at a time**, from `docs/PLAN.md`. Never start the next stage without the user saying so.
+2. **Before coding**, explain in simple, short English, in a few plain sentences: what this stage builds and why. No jargon dumps, no long theory.
+3. **While coding**, keep to the stage. No extra features, no refactors outside it. If the architecture needs to change, say so and ask first.
+4. **After coding**, give a short summary in simple English: the files created or changed, one line each.
+5. **Then show how to verify**, always both ways when possible:
+   - CLI: the exact commands (`dotnet run`, `curl` or the `.http` file, `ng serve`) and what output to expect.
+   - Visual: the URL to open and which `docs/design/*.png` to compare it against.
+6. **Run it yourself** before saying a stage is done: build the backend, build the frontend, call the endpoints, and report real results. Do not claim it works without running it.
+7. End with: what is done, what the user should check, and ask whether to continue to the next stage.
+8. Propose a git commit message at the end of each stage. Only commit when the user asks.
+9. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
+
+## Commands
+
+```
+# backend (http://localhost:5080)
+cd backend/Dashop.Api
+dotnet build ../Dashop.slnx
+dotnet run
+
+# frontend (http://localhost:4200)
+cd frontend
+npm start   # runs: ng serve --proxy-config proxy.conf.json
+```
+
+## Demo credentials
+
+Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local` / `Dashop123!` (no access to Admin settings). Defined in `appsettings.json` (seed password) and the users seeder.
+
+## Current stage
+
+Stage 0 (finished, waiting for approval). Update this line when a stage is finished.

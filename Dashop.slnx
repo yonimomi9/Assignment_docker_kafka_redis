@@ -1,5 +1,0 @@
-<Solution>
-  <Folder Name="/server/">
-    <Project Path="server/Dashop.Api/Dashop.Api.csproj" />
-  </Folder>
-</Solution>
