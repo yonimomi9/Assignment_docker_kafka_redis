@@ -28,6 +28,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => CreateStore<User>(sp, "users.json"));
         services.AddSingleton<IUserRepository, JsonUserRepository>();
         services.AddSingleton<UsersSeeder>();
+        services.AddSingleton(sp => CreateStore<Station>(sp, "stations.json"));
+        services.AddSingleton<IStationRepository, JsonStationRepository>();
+        services.AddSingleton<StationsSeeder>();
 
         // Scoped: one per request.
         services.AddScoped<IAuthService, AuthService>();

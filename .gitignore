@@ -229,3 +229,4 @@ obj/
 *.user
 # Created at runtime by the seeder
 backend/Dashop.Api/Data/users.json
+backend/Dashop.Api/Data/stations.json

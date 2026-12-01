@@ -13,6 +13,7 @@ var app = builder.Build();
 
 // Create sample data files on first run.
 await app.Services.GetRequiredService<UsersSeeder>().SeedAsync();
+await app.Services.GetRequiredService<StationsSeeder>().SeedAsync();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

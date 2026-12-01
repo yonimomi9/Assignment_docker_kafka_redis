@@ -26,6 +26,7 @@ backend/
     Program.cs  appsettings.json
     Controllers/  Services/ (+Interfaces/)  Repositories/ (+Interfaces/)
     Models/  Dtos/  Infrastructure/ (+Options/)  Middleware/  Extensions/  Data/
+  Dashop.Api.Tests/   (xUnit: entity rules, later service rules)
 frontend/
   proxy.conf.json
   src/app/ core/  layout/  features/  shared/
@@ -126,6 +127,7 @@ The user is a student who wants to **understand, check and see** every step. Rul
 cd backend/Dashop.Api
 dotnet build ../Dashop.slnx
 dotnet run
+dotnet test ../Dashop.slnx   # backend tests (xUnit) in backend/Dashop.Api.Tests
 
 # frontend (http://localhost:4200)
 cd frontend

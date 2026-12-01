@@ -1,4 +1,6 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Dashop.Api.Infrastructure;
 
@@ -11,7 +13,11 @@ public sealed class JsonFileStore<T>
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
-        WriteIndented = true
+        WriteIndented = true,
+        // Keep Hebrew (and other non-ASCII text) readable in the file instead of א escapes.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        // Enums are saved as words ("Blocked"), not numbers.
+        Converters = { new JsonStringEnumConverter() }
     };
 
     private readonly string _filePath;
