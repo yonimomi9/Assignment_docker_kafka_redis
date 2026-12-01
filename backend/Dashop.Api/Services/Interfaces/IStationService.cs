@@ -1,0 +1,10 @@
+using Dashop.Api.Dtos;
+using Dashop.Api.Models;
+
+namespace Dashop.Api.Services.Interfaces;
+
+public interface IStationService
+{
+    /// <summary>All stations, or only those with the given status. Expired releases are put back to Blocked first.</summary>
+    Task<IReadOnlyList<StationDto>> GetStationsAsync(StationStatus? status, CancellationToken ct = default);
+}

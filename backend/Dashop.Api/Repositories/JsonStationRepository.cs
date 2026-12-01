@@ -15,4 +15,23 @@ public sealed class JsonStationRepository : IStationRepository
 
     public async Task<IReadOnlyList<Station>> GetAllAsync(CancellationToken ct = default) =>
         await _store.ReadAllAsync(ct);
+
+    public async Task UpdateAsync(IEnumerable<Station> changed, CancellationToken ct = default)
+    {
+        var byId = changed.ToDictionary(s => s.Id);
+
+        // The store holds the lock while it reads, applies this change and writes the file.
+        await _store.UpdateAsync(
+            items =>
+            {
+                for (var i = 0; i < items.Count; i++)
+                {
+                    if (byId.TryGetValue(items[i].Id, out var replacement))
+                    {
+                        items[i] = replacement;
+                    }
+                }
+            },
+            ct);
+    }
 }

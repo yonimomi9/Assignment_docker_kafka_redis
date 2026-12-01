@@ -1,12 +1,12 @@
-@Dashop.Api_HostAddress = http://localhost:5080
+@Dashop_Api_HostAddress = http://localhost:5080
 
 ### Health check (Stage 0)
-GET {{Dashop.Api_HostAddress}}/api/health
+GET {{Dashop_Api_HostAddress}}/api/health
 Accept: application/json
 
 ### Login as Admin (Stage 1)
 # @name login
-POST {{Dashop.Api_HostAddress}}/api/auth/login
+POST {{Dashop_Api_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
@@ -15,7 +15,7 @@ Content-Type: application/json
 }
 
 ### Login with a wrong password: expect 401
-POST {{Dashop.Api_HostAddress}}/api/auth/login
+POST {{Dashop_Api_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
@@ -24,12 +24,33 @@ Content-Type: application/json
 }
 
 ### Protected call WITHOUT a token: expect 401 (temporary endpoint)
-GET {{Dashop.Api_HostAddress}}/api/health/secure
+GET {{Dashop_Api_HostAddress}}/api/health/secure
 
 ### Protected call WITH the token from the Admin login above: expect 200
-GET {{Dashop.Api_HostAddress}}/api/health/secure
+GET {{Dashop_Api_HostAddress}}/api/health/secure
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Stations (Stage 3b). Run the Admin login above first, so {{login}} has a token.
+
+### 1. All stations, with the token: expect 200 and a JSON list of 25
+GET {{Dashop_Api_HostAddress}}/api/stations
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 2. Only Blocked stations: expect 200, every item has "status": "Blocked"
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 3. Only Released stations: expect 200, every item has "status": "Released"
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 4. A wrong status value: expect 400 with a ProblemDetails body
+GET {{Dashop_Api_HostAddress}}/api/stations?status=abc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 5. WITHOUT a token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/stations
+
 ### OpenAPI document (Development only)
-GET {{Dashop.Api_HostAddress}}/openapi/v1.json
+GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json
