@@ -4,6 +4,32 @@
 GET {{Dashop.Api_HostAddress}}/api/health
 Accept: application/json
 
+### Login as Admin (Stage 1)
+# @name login
+POST {{Dashop.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "israelisrael@gmail.com",
+  "password": "Dashop123!"
+}
+
+### Login with a wrong password: expect 401
+POST {{Dashop.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "israelisrael@gmail.com",
+  "password": "wrong"
+}
+
+### Protected call WITHOUT a token: expect 401 (temporary endpoint)
+GET {{Dashop.Api_HostAddress}}/api/health/secure
+
+### Protected call WITH the token from the Admin login above: expect 200
+GET {{Dashop.Api_HostAddress}}/api/health/secure
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### OpenAPI document (Development only)
 GET {{Dashop.Api_HostAddress}}/openapi/v1.json
 Accept: application/json

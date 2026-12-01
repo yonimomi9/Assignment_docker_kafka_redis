@@ -1,0 +1,117 @@
+[
+  {
+    "id": 1,
+    "username": "israel",
+    "firstName": "Israel",
+    "lastName": "Israeli",
+    "email": "israelisrael@gmail.com",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Admin"
+    ],
+    "segments": [
+      "Campus",
+      "Labs"
+    ]
+  },
+  {
+    "id": 2,
+    "username": "operator",
+    "firstName": "Oren",
+    "lastName": "Operator",
+    "email": "operator@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Campus"
+    ]
+  },
+  {
+    "id": 3,
+    "username": "dana",
+    "firstName": "Dana",
+    "lastName": "Levi",
+    "email": "dana.levi@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Labs"
+    ]
+  },
+  {
+    "id": 4,
+    "username": "eli",
+    "firstName": "Eli",
+    "lastName": "Cohen",
+    "email": "eli.cohen@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Library"
+    ]
+  },
+  {
+    "id": 5,
+    "username": "maya",
+    "firstName": "Maya",
+    "lastName": "Barak",
+    "email": "maya.barak@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Campus",
+      "Library"
+    ]
+  },
+  {
+    "id": 6,
+    "username": "noam",
+    "firstName": "Noam",
+    "lastName": "Shani",
+    "email": "noam.shani@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Dorms"
+    ]
+  },
+  {
+    "id": 7,
+    "username": "tamar",
+    "firstName": "Tamar",
+    "lastName": "Golan",
+    "email": "tamar.golan@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Labs",
+      "Dorms"
+    ]
+  },
+  {
+    "id": 8,
+    "username": "yossi",
+    "firstName": "Yossi",
+    "lastName": "Mizrahi",
+    "email": "yossi.mizrahi@dashop.local",
+    "passwordHash": "$2a$11$PSeMo67bvbj.2T4zryKQ3.PdiBi4aNmBTgS54lKpwp6rbJRoUGWDi",
+    "roles": [
+      "Operator"
+    ],
+    "segments": [
+      "Campus"
+    ]
+  }
+]
