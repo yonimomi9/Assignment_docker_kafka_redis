@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
+
+// Pages that do not exist yet use the temporary stub page. Each later stage swaps its own route.
+const stub = () => import('./features/stub/stub.page').then((m) => m.StubPage);
 
 export const routes: Routes = [
   {
@@ -7,10 +11,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
   },
   {
-    // Temporary landing page for Stage 1. Real routes arrive from Stage 2 on.
-    path: 'home',
+    path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
+    children: [
+      { path: 'home', loadComponent: stub, data: { title: 'Home' } },
+      { path: 'tasks', loadComponent: stub, data: { title: 'Tasks' } },
+      { path: 'stations', pathMatch: 'full', redirectTo: 'stations/blocked' },
+      { path: 'stations/blocked', loadComponent: stub, data: { title: 'Stations' } },
+      { path: 'stations/released', loadComponent: stub, data: { title: 'Stations' } },
+      { path: 'admin', pathMatch: 'full', redirectTo: 'admin/users' },
+      { path: 'admin/users', canActivate: [adminGuard], loadComponent: stub, data: { title: 'Admin settings' } },
+      { path: 'admin/:section', canActivate: [adminGuard], loadComponent: stub, data: { title: 'Admin settings' } },
+      { path: '', pathMatch: 'full', redirectTo: '/stations' },
+      { path: '**', redirectTo: '/stations' },
+    ],
   },
-  { path: '**', redirectTo: 'home' },
 ];

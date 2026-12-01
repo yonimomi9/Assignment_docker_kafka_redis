@@ -99,7 +99,7 @@ The whole site must be responsive and scalable. If the window is shrunk or the b
 - Modals/dialogs: `max-width` with side margins, `max-height` with internal scroll, never larger than the viewport.
 - Touch targets are at least 40px on small screens.
 - Forms and inputs are `width: 100%` of their container, with a sensible `max-width`.
-- Check every stage at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200%, in a real browser, and report what was seen at each width.
+- Check every stage at 1440, 768 and 360px wide in a real browser, and report what was seen. The layout must still hold at 1920 and at 200% zoom, but these are no longer checked every stage.
 
 ## How we work (important)
 
@@ -113,10 +113,11 @@ The user is a student who wants to **understand, check and see** every step. Rul
    - CLI: the exact commands (`dotnet run`, `curl` or the `.http` file, `ng serve`) and what output to expect.
    - Visual: the URL to open and which `docs/design/*.png` to compare it against.
 6. **Run it yourself** before saying a stage is done: build the backend, build the frontend, call the endpoints, and report real results. Do not claim it works without running it.
-   Also check the UI at 1920, 1440, 1024, 768, 480 and 360px wide and at 200% zoom (see "Responsive rules") and tell the user what you saw at each width.
+   Also check the UI in a real browser at 1440, 768 and 360px wide (see "Responsive rules") and tell the user what you saw.
 7. End with: what is done, what the user should check, and ask whether to continue to the next stage.
 8. Propose a git commit message at the end of each stage. Only commit when the user asks.
-9. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
+9. **Priority: structure over pixels.** The goal is a correct fullstack structure and a real client-server integration (layers, DI, API, JSON data), not a pixel-perfect UI. Match the Figma screens reasonably (layout, colors, fonts, main spacing) with the values we already have. Do not measure PNGs element by element and do not fix small pixel differences. Spend the effort on the backend/frontend flow of each stage and on verifying it end to end. Keep the final report short: what was built, what to check, what is missing.
+10. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
 
 ## Commands
 
@@ -137,4 +138,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stage 1 (finished, waiting for approval). Update this line when a stage is finished.
+Stage 2 (finished and committed). Stage 3 has not started. Update this line when a stage is finished.

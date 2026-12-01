@@ -1,0 +1,45 @@
+<header class="topbar">
+  <button
+    type="button"
+    class="menu-button"
+    aria-label="Menu"
+    aria-controls="main-menu"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuToggle.emit()"
+  >
+    <span class="bars" aria-hidden="true"></span>
+  </button>
+  <img class="logo" src="images/logo.svg" alt="Dashop" />
+
+  <div class="user-wrap">
+    <button
+      type="button"
+      class="user"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="userMenuOpen()"
+      (click)="userMenuOpen.set(!userMenuOpen())"
+    >
+      <img class="avatar" src="images/basicprofilepic.webp" alt="" />
+      <span class="who">
+        <span class="name">{{ fullName() }}</span>
+        <span class="role">{{ role() }}</span>
+      </span>
+    </button>
+    @if (userMenuOpen()) {
+      <div class="menu" role="menu">
+        <button type="button" role="menuitem" class="menu-item" (click)="logout()">Log out</button>
+      </div>
+    }
+  </div>
+
+  <div class="actions">
+    <button type="button" class="action">
+      <span class="icon icon-globe" aria-hidden="true"></span>
+      English
+    </button>
+    <button type="button" class="action" [attr.aria-pressed]="boardOpen()" (click)="boardToggle.emit()">
+      <span class="icon icon-speech-bubble" aria-hidden="true"></span>
+      {{ boardOpen() ? 'Hide board' : 'Show board' }}
+    </button>
+  </div>
+</header>

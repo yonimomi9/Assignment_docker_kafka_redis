@@ -3,6 +3,7 @@
 @import '@fontsource/rubik/600.css';
 @import './tokens.css';
 @import './breakpoints.css';
+@import './icons.css';
 
 *,
 *::before,

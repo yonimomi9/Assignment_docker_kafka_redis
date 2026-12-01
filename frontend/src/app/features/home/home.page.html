@@ -1,7 +1,0 @@
-<main class="box">
-  @if (auth.currentUser(); as user) {
-    <h1>Hello, {{ user.firstName }} {{ user.lastName }}</h1>
-    <p>{{ user.email }} · {{ user.roles.join(', ') }}</p>
-  }
-  <button type="button" (click)="auth.logout()">Log out</button>
-</main>

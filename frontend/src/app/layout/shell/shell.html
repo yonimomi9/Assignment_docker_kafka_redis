@@ -1,0 +1,23 @@
+<div class="shell">
+  <app-sidebar [open]="menuOpen()" (navigated)="menuOpen.set(false)" />
+  @if (menuOpen()) {
+    <div class="backdrop" (click)="menuOpen.set(false)"></div>
+  }
+
+  <div class="main">
+    <app-topbar
+      [menuOpen]="menuOpen()"
+      [boardOpen]="boardOpen()"
+      (menuToggle)="menuOpen.set(!menuOpen())"
+      (boardToggle)="boardOpen.set(!boardOpen())"
+    />
+    <div class="body">
+      <main class="content">
+        <router-outlet />
+      </main>
+      @if (boardOpen()) {
+        <app-message-board (closed)="boardOpen.set(false)" />
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  /* Figma (1920 frame): 28px around the content */
+  --gutter: clamp(16px, 1.5vw, var(--space-7));
+  gap: var(--gutter);
+  padding: var(--gutter);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* medium (900px, see styles/breakpoints.css): the sidebar becomes a drawer, the board covers the page */
+@media (max-width: 900px) {
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(18, 19, 20, 0.4);
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+}

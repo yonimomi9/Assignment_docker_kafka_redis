@@ -1,0 +1,190 @@
+:host {
+  display: block;
+}
+
+/* Figma (1920 frame): 61px high, 20px side padding */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 61px;
+  padding: var(--space-2) 20px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* The menu button and the logo are only needed when the sidebar is a drawer. */
+.menu-button,
+.logo {
+  display: none;
+}
+
+.user-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--font-size-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 140px;
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+.menu-item {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--color-bg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: auto;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.action .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--color-icon);
+}
+
+.action:hover {
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+}
+
+/* thin divider between Language and Hide board, as in the design */
+.action + .action {
+  position: relative;
+  margin-left: var(--space-3);
+}
+
+.action + .action::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-2));
+  top: 25%;
+  bottom: 25%;
+  border-left: 1px solid var(--color-border);
+}
+
+/* Hamburger drawn in CSS: three lines, 40px touch target. Not in the Figma design. */
+.bars,
+.bars::before,
+.bars::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-icon);
+}
+
+.bars {
+  position: relative;
+}
+
+.bars::before,
+.bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.bars::before {
+  top: -6px;
+}
+
+.bars::after {
+  top: 6px;
+}
+
+/* medium (900px, see styles/breakpoints.css): show the menu button and the logo, so the logo and navigation stay reachable */
+@media (max-width: 900px) {
+  .menu-button {
+    display: grid;
+    place-items: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+
+  .logo {
+    display: block;
+    width: 36px;
+    height: auto;
+  }
+}

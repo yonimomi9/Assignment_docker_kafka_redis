@@ -13,6 +13,9 @@
   --color-text-muted: #6b6b6b; /* assumed */
   --color-success: #2e9e5b; /* assumed */
   --color-error: #d93025; /* assumed */
+  --color-icon: #121314; /* inactive icon, from the Figma icon export */
+  --color-icon-active: #ffffff; /* icon on the blue active square */
+  --gradient-active: linear-gradient(60deg, #1c2bb3, #2a62e1); /* active square, from the Figma icon export */
 
   /* Typography */
   --font-family: 'Rubik', system-ui, sans-serif;
@@ -32,6 +35,7 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
+  --space-7: 28px;
 
   /* Shape */
   --radius-sm: 4px;

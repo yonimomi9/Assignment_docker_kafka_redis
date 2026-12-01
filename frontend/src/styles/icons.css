@@ -1,0 +1,39 @@
+/* One approach for every icon: an SVG from public/images/icons used as a mask.
+   The icon takes its color from the current text color (currentColor). Usage: <span class="icon icon-home"></span> */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+}
+
+.icon-home {
+  --icon: url('/images/icons/home.svg');
+}
+
+.icon-stations {
+  --icon: url('/images/icons/stations.svg');
+}
+
+.icon-tasks {
+  --icon: url('/images/icons/tasks.svg');
+}
+
+.icon-settings {
+  --icon: url('/images/icons/settings.svg');
+}
+
+.icon-globe {
+  --icon: url('/images/icons/globe.svg');
+}
+
+.icon-speech-bubble {
+  --icon: url('/images/icons/speech-bubble.svg');
+}
+
+.icon-close {
+  --icon: url('/images/icons/close.svg');
+}
