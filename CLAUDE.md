@@ -76,6 +76,8 @@ Files are created from sample data on first run by a seeder (each stage seeds it
 - Flow: Component -> Store (signals) -> Service (HttpClient) -> API. Components never call HttpClient.
 - Pages are standalone components named `*.page.ts` (`ng generate component ... --type=page`). One folder per screen under `features/`.
 - `core/` = global singletons (auth). `shared/` = reusable UI (dialog, confirm-dialog, tabs, search-input, page-header, card, countdown pipe).
+- **Three files per component**, same base name: `x.ts`, `x.html`, `x.css` (pages: `login.page.ts`, `login.page.html`, `login.page.css`). The decorator uses `templateUrl` and `styleUrl`. Never use inline `template:` or `styles:`, not even for small or temporary components.
+- **Keep it simple:** no shared abstractions, base classes or generic helper components in advance. Share something only once two or more places already use the same code. Page-specific CSS stays in that page's `.css` file. Only truly global things (tokens, base styles, breakpoints) live in `styles/`.
 - Page stores are provided at page level. Auth state is a root service with a `currentUser` signal.
 - Routes: `/login` public; `/stations/blocked`, `/stations/released` need login; `/admin/users` and `/admin/:section` need login + Admin; `/home`, `/tasks` need login; everything else redirects to `/stations`.
 - Dev: the Angular dev server proxies `/api` to `http://localhost:5080`, so no CORS.
@@ -83,6 +85,21 @@ Files are created from sample data on first run by a seeder (each stage seeds it
 - Pages with no Figma design (Home, Tasks, Admin: Preferences, Roles, Maintenance, ForeScout, Policies, Segments, KeyCloak, Cache, Logs) are simple pages built from `page-header` + `card` with static sample content.
 - Fix the design typos in menu labels: "Cahce" -> "Cache", "KeyCloack" -> "KeyCloak".
 - Language button is shown as in the design; switching language is out of scope.
+
+## Responsive rules (apply to all frontend code)
+
+The whole site must be responsive and scalable. If the window is shrunk or the browser is zoomed to 150-200%, the site stays fully usable: nothing functional is cut off, hidden or unreachable. Only purely decorative parts may be dropped on small screens.
+
+- The Figma frames are desktop (1440 wide) reference only. Never copy Figma absolute positions or fixed pixel widths/heights for layout. Use flexbox/grid, percentages, `min-width`/`max-width`, `clamp()`, and `min-height` instead of `height`.
+- Keep the Figma values for typography, colors, spacing and radius (the design tokens). They are the desktop look.
+- No horizontal page scroll at any width from 360px up. Use `box-sizing: border-box` and let text wrap.
+- Breakpoints (about 1200, 900, 600) live in one place: `frontend/src/styles/breakpoints.css`. CSS cannot use variables inside `@media`, so media queries repeat the same three numbers and must match that file.
+- Functionality is never hidden. Menus and sidebars collapse into a toggle (hamburger/drawer), toolbars wrap, button groups stack. Only decorative parts (artwork, background images) may be hidden or shrunk. The brand logo always stays visible.
+- Tables (Stations, Users): a container with horizontal scroll, or a stacked card layout on small screens. All columns, the search, the filters, "Customize columns" and the row actions (Add, Edit, Remove) stay reachable.
+- Modals/dialogs: `max-width` with side margins, `max-height` with internal scroll, never larger than the viewport.
+- Touch targets are at least 40px on small screens.
+- Forms and inputs are `width: 100%` of their container, with a sensible `max-width`.
+- Check every stage at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200%, in a real browser, and report what was seen at each width.
 
 ## How we work (important)
 
@@ -96,6 +113,7 @@ The user is a student who wants to **understand, check and see** every step. Rul
    - CLI: the exact commands (`dotnet run`, `curl` or the `.http` file, `ng serve`) and what output to expect.
    - Visual: the URL to open and which `docs/design/*.png` to compare it against.
 6. **Run it yourself** before saying a stage is done: build the backend, build the frontend, call the endpoints, and report real results. Do not claim it works without running it.
+   Also check the UI at 1920, 1440, 1024, 768, 480 and 360px wide and at 200% zoom (see "Responsive rules") and tell the user what you saw at each width.
 7. End with: what is done, what the user should check, and ask whether to continue to the next stage.
 8. Propose a git commit message at the end of each stage. Only commit when the user asks.
 9. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
@@ -119,4 +137,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stage 0 (finished, waiting for approval). Update this line when a stage is finished.
+Stage 1 (finished, waiting for approval). Update this line when a stage is finished.

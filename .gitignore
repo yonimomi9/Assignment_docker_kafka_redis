@@ -227,3 +227,5 @@ bin/
 obj/
 .vs/
 *.user
+# Created at runtime by the seeder
+backend/Dashop.Api/Data/users.json

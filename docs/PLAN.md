@@ -16,7 +16,7 @@ Overview:
 | 7 | Message board | Real messages written by real actions |
 | 8 | Basic pages and polish | Every menu item opens something, full walkthrough |
 
-Every stage ends with: files list, how to verify (CLI and visual), and a question whether to continue.
+Every stage ends with: files list, how to verify (CLI and visual), the responsive check (see "Responsive rules" in `CLAUDE.md`), and a question whether to continue.
 
 ---
 
@@ -41,6 +41,7 @@ Frontend
 - Add `.gitignore` entries (bin, obj, node_modules, dist, `Data/*.json` is NOT ignored for now).
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: `dotnet build ../Dashop.slnx`, then `dotnet run` (from `backend/Dashop.Api`), then `curl http://localhost:5080/api/health` returns `{"status":"ok"}`.
 - Visual: `npm start` (same as `ng serve --proxy-config proxy.conf.json`), open `http://localhost:4200`, the page shows the health result coming from the server.
 
@@ -64,6 +65,7 @@ Frontend
 - Routes: `/login`, and a temporary protected landing page that shows the logged-in user.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: login with the correct credentials returns a token; a wrong password returns 401; a protected call without a token returns 401.
 - Visual: compare with `01-login.png`. Correct login enters the app, wrong shows the error, a refresh keeps you logged in, opening a protected URL while logged out goes to `/login`.
 
@@ -83,6 +85,7 @@ Frontend
 - Routes per `CLAUDE.md`. Pages that do not exist yet point to a temporary stub.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - Visual: compare the frame with the two designs. Log in as Admin (Admin icon visible) and as Operator (hidden). Log out works. Typing `/admin/users` as Operator redirects away.
 
 ---
@@ -103,6 +106,7 @@ Frontend
 - `shared/ui`: `tabs`, `search-input`.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: list Blocked; release two ids for 1 hour; the same stations now appear with `status=Released`.
 - Visual: compare with the design. Search and sorting work, selecting rows enables the release buttons, releasing removes the rows from Blocked, the Refresh interval re-fetches.
 
@@ -119,6 +123,7 @@ Frontend
 - Released tab: extra column Release time with the countdown (`shared/pipes/countdown.pipe`, one shared timer). The same release buttons renew the period.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: release a station for 1 hour, edit `releasedUntil` in `stations.json` to a past time, call `GET` again, and it is Blocked.
 - Visual: compare with the design. The countdown ticks every second; after it passes zero and the list refreshes, the station moves back to Blocked.
 
@@ -136,6 +141,7 @@ Frontend
 - `features/admin/users`: `users.page`, `users.service`, `user.model`. Search, sortable Username, "Show" page-size dropdown, paging controls, the Roles and Segments View buttons (open a small popup with the list from the user object).
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: as Admin the list returns `items` and `total`; as Operator the same call returns 403.
 - Visual: compare with the design. Search, sort and page size work; View shows the lists.
 
@@ -154,6 +160,7 @@ Frontend
 - Refresh the table after each action. Show validation and server errors in the dialog.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: create, update, delete a user and see `users.json` change; a duplicate email returns 409.
 - Visual: compare dialogs with the designs. Add, edit and remove all update the table and the file.
 
@@ -172,6 +179,7 @@ Frontend
 - `features/messages`: `message-board` (tabs Messages / Advanced, icon per type, text, time, close button), `messages.service`, `message.model`. It refreshes together with the page, and Hide board toggles it.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: perform a release, then `GET /api/messages` shows the new message first.
 - Visual: do a release and a user edit in the UI, and the board shows the new entries after a refresh.
 
@@ -189,4 +197,5 @@ Backend
 - Review error responses (consistent ProblemDetails) and add a short `README.md` with run steps and demo credentials.
 
 Verify
+- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - Full walkthrough in the order: login, stations, release, released tab, users add / edit / remove, message board, logout. Report anything that does not match the designs.

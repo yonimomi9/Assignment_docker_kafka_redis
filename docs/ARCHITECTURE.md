@@ -173,6 +173,10 @@ frontend/
 
 - **DI:** הכול ב-<span dir="ltr">inject() ו-<span dir="ltr">providedIn: 'root' לשירותים משותפים (<span dir="ltr">AuthService). ה-Store של Stations מסופק ברמת העמוד, כך שהוא נוצר ונהרס איתו.
 
+- **שלושה קבצים לכל רכיב:** <span dir="ltr">x.ts</span>, <span dir="ltr">x.html</span>, <span dir="ltr">x.css</span> באותו שם בסיס (בעמודים: <span dir="ltr">login.page.ts / .html / .css</span>). ב-<span dir="ltr">@Component</span> משתמשים ב-<span dir="ltr">templateUrl</span> וב-<span dir="ltr">styleUrl</span> בלבד, אף פעם לא ב-<span dir="ltr">template:</span> או <span dir="ltr">styles:</span> בתוך ה-ts, גם לא ברכיב קטן או זמני.
+
+- **פשטות:** לא בונים מראש מחלקות בסיס, הפשטות או רכיבי עזר כלליים. משתפים קוד רק כשלפחות שני מקומות כבר משתמשים בו. ה-CSS הייחודי לעמוד נשאר בקובץ ה-css של העמוד, ובתיקיית <span dir="ltr">styles/</span> נשארים רק דברים גלובליים באמת (tokens, base, breakpoints).
+
 - **בלי NgRx:** לפרויקט בגודל הזה signals מספיקים.
 
 - **Customize Columns:** הבחירה נשמרת ב-localStorage בלבד, בלי השרת.
