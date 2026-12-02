@@ -1,0 +1,49 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Station } from './station.model';
+import { StationsService } from './stations.service';
+
+const sample: Station = {
+  id: 1,
+  mac: 'AA:BB:CC:DD:EE:01',
+  ip: '10.0.0.1',
+  switchDetails: 'sw-1',
+  operatingSystem: 'Windows',
+  faculty: 'Policy',
+  blockType: 'Manual',
+  status: 'Blocked',
+  releasedUntil: null,
+};
+
+describe('StationsService', () => {
+  let service: StationsService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(StationsService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('gets all stations without a status parameter', () => {
+    let result: Station[] = [];
+    service.getStations().subscribe((stations) => (result = stations));
+
+    const req = http.expectOne('/api/stations');
+    expect(req.request.method).toBe('GET');
+    req.flush([sample]);
+
+    expect(result).toEqual([sample]);
+  });
+
+  it('sends ?status=Released when a status is given', () => {
+    service.getStations('Released').subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/stations');
+    expect(req.request.params.get('status')).toBe('Released');
+    req.flush([]);
+  });
+});
