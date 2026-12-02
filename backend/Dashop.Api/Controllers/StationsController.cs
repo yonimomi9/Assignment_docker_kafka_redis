@@ -57,4 +57,12 @@ public class StationsController : ControllerBase
 
         return Ok(await _stations.GetStationsAsync(status, text, sort, ct));
     }
+
+    /// <summary>
+    /// Releases Blocked stations for 1 or 10 hours. Body: { ids, hours }. Invalid input gives a 400.
+    /// Stations that are not Blocked, or do not exist, are skipped and listed in the answer.
+    /// </summary>
+    [HttpPost("release")]
+    public async Task<ActionResult<ReleaseStationsResponse>> Release([FromBody] ReleaseStationsRequest request, CancellationToken ct) =>
+        Ok(await _stations.ReleaseAsync(request, ct));
 }

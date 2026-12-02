@@ -14,4 +14,10 @@ public interface IStationService
         string? search = null,
         StationSortOptions? sort = null,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// Releases the given stations for the given hours. Only Blocked stations are released (a Released station
+    /// whose time already ran out counts as Blocked). Others and unknown ids are skipped, not an error.
+    /// </summary>
+    Task<ReleaseStationsResponse> ReleaseAsync(ReleaseStationsRequest request, CancellationToken ct = default);
 }

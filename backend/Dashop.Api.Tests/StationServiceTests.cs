@@ -208,10 +208,114 @@ public class StationServiceTests
         Assert.Equal([1, 2], Ids(result)); // station 3 does not match, station 4 is Released
     }
 
+    private static ReleaseStationsRequest Release(int hours, params int[] ids) => new() { Ids = [.. ids], Hours = hours };
+
+    [Fact]
+    public async Task Release_releases_blocked_stations_until_now_plus_the_hours()
+    {
+        var (service, repo) = Create(Blocked(1), Blocked(2));
+
+        var result = await service.ReleaseAsync(Release(10, 1, 2));
+
+        Assert.Equal(2, result.ReleasedCount);
+        Assert.Empty(result.SkippedIds);
+        Assert.All(repo.Saved, s =>
+        {
+            Assert.Equal(StationStatus.Released, s.Status);
+            Assert.Equal(Now.AddHours(10), s.ReleasedUntil); // the fixed clock, not the real time
+        });
+    }
+
+    [Fact]
+    public async Task Release_saves_all_changes_in_one_repository_call()
+    {
+        var (service, repo) = Create(Blocked(1), Blocked(2), Blocked(3));
+
+        await service.ReleaseAsync(Release(1, 1, 2, 3));
+
+        Assert.Equal(1, repo.UpdateCalls);
+        Assert.Equal([1, 2, 3], repo.Saved.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task Release_skips_stations_that_are_already_released_and_does_not_change_them()
+    {
+        var running = Released(2, Now.AddMinutes(-10), hours: 1);
+        var (service, repo) = Create(Blocked(1), running);
+
+        var result = await service.ReleaseAsync(Release(10, 1, 2));
+
+        Assert.Equal(1, result.ReleasedCount);
+        Assert.Equal([2], result.SkippedIds);
+        Assert.Equal([1], repo.Saved.Select(s => s.Id));
+        Assert.Equal(Now.AddMinutes(50), running.ReleasedUntil); // still the old end time
+    }
+
+    [Fact]
+    public async Task Release_skips_unknown_ids_without_an_error()
+    {
+        var (service, _) = Create(Blocked(1));
+
+        var result = await service.ReleaseAsync(Release(1, 1, 999));
+
+        Assert.Equal(1, result.ReleasedCount);
+        Assert.Equal([999], result.SkippedIds);
+    }
+
+    [Fact]
+    public async Task Release_counts_duplicate_ids_once()
+    {
+        var (service, repo) = Create(Blocked(1));
+
+        var result = await service.ReleaseAsync(Release(1, 1, 1, 1));
+
+        Assert.Equal(1, result.ReleasedCount);
+        Assert.Empty(result.SkippedIds);
+        Assert.Single(repo.Saved);
+    }
+
+    [Fact]
+    public async Task Release_does_not_save_when_nothing_was_released()
+    {
+        var (service, repo) = Create(Released(1, Now.AddMinutes(-5), hours: 1));
+
+        var result = await service.ReleaseAsync(Release(1, 1, 999));
+
+        Assert.Equal(0, result.ReleasedCount);
+        Assert.Equal([1, 999], result.SkippedIds);
+        Assert.Equal(0, repo.UpdateCalls);
+    }
+
+    [Fact]
+    public async Task Release_can_release_again_a_station_whose_release_has_run_out()
+    {
+        var (service, repo) = Create(Released(1, Now.AddHours(-3), hours: 1));
+
+        var result = await service.ReleaseAsync(Release(10, 1));
+
+        Assert.Equal(1, result.ReleasedCount);
+        Assert.Equal(Now.AddHours(10), repo.Saved.Single().ReleasedUntil);
+    }
+
+    [Fact]
+    public async Task Released_stations_show_up_in_the_Released_list_with_the_new_end_time()
+    {
+        var (service, _) = Create(Blocked(1), Blocked(2));
+
+        await service.ReleaseAsync(Release(1, 1));
+
+        var released = await service.GetStationsAsync(StationStatus.Released);
+        var station = Assert.Single(released);
+        Assert.Equal(1, station.Id);
+        Assert.Equal(Now.AddHours(1), station.ReleasedUntil);
+        Assert.Equal([2], (await service.GetStationsAsync(StationStatus.Blocked)).Select(s => s.Id));
+    }
+
     private sealed class FakeStationRepository : IStationRepository
     {
         private readonly List<Station> _stations;
         public List<Station> Saved { get; } = [];
+        public int UpdateCalls { get; private set; }
 
         public FakeStationRepository(IEnumerable<Station> stations) => _stations = [.. stations];
 
@@ -220,6 +324,7 @@ public class StationServiceTests
 
         public Task UpdateAsync(IEnumerable<Station> changed, CancellationToken ct = default)
         {
+            UpdateCalls++;
             Saved.AddRange(changed);
             return Task.CompletedTask;
         }

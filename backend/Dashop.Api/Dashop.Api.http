@@ -123,6 +123,78 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=up
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Release (Stage 3g-1). Run the Admin login above first. Run these in order. To start again, delete Data/stations.json and restart the API.
+
+### 23. Release 2 Blocked stations for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]}
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 1
+}
+
+### 24. The same two again: expect 200 {"releasedCount":0,"skippedIds":[1,2]} (already Released, so skipped)
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 1
+}
+
+### 25. One Blocked, one unknown id: expect 200 {"releasedCount":1,"skippedIds":[9999]}; duplicate ids are counted once
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [3, 3, 9999],
+  "hours": 10
+}
+
+### 26. Empty ids: expect 400 with a ProblemDetails body
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [],
+  "hours": 1
+}
+
+### 27. Bad hours (only 1 or 10 are allowed): expect 400 with a ProblemDetails body
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [4],
+  "hours": 5
+}
+
+### 28. No body fields at all: expect 400
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{}
+
+### 29. Released stations: expect 200, stations 1, 2 and 3 with a releasedUntil in the future (about +1 hour, +1 hour, +10 hours)
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 30. Release WITHOUT a token: expect 401
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+
+{
+  "ids": [5],
+  "hours": 1
+}
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

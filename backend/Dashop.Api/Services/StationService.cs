@@ -47,6 +47,39 @@ public sealed class StationService : IStationService
             .ToList();
     }
 
+    public async Task<ReleaseStationsResponse> ReleaseAsync(ReleaseStationsRequest request, CancellationToken ct = default)
+    {
+        var ids = (request.Ids ?? []).Distinct().ToList();
+        var byId = (await _stations.GetAllAsync(ct)).ToDictionary(s => s.Id);
+        var now = _time.GetUtcNow();
+
+        var released = new List<Station>();
+        var skipped = new List<int>();
+
+        foreach (var id in ids)
+        {
+            // Unknown id, or a station that is still released: skip it.
+            // A release that has already run out is the same as Blocked (expiry is lazy), so it can be released again.
+            if (byId.TryGetValue(id, out var station) && (station.Status == StationStatus.Blocked || station.IsReleaseExpired(now)))
+            {
+                station.Release(request.Hours, now);
+                released.Add(station);
+            }
+            else
+            {
+                skipped.Add(id);
+            }
+        }
+
+        // One repository call, so the file is written once, whatever the number of stations.
+        if (released.Count > 0)
+        {
+            await _stations.UpdateAsync(released, ct);
+        }
+
+        return new ReleaseStationsResponse(released.Count, skipped);
+    }
+
     /// <summary>Sorts after filtering. Equal values keep a steady order by id. IP is compared by its numbers.</summary>
     private static IEnumerable<Station> Sort(IEnumerable<Station> stations, StationSortOptions sort)
     {

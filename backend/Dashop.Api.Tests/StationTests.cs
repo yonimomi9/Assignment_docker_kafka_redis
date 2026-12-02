@@ -105,6 +105,12 @@ public class StationTests
     }
 
     [Fact]
+    public void The_allowed_release_durations_are_the_two_in_the_design()
+    {
+        Assert.Equal([1, 10], Station.AllowedReleaseHours);
+    }
+
+    [Fact]
     public void IsReleaseExpired_is_false_for_a_blocked_station()
     {
         Assert.False(NewStation().IsReleaseExpired(Now));

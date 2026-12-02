@@ -32,6 +32,9 @@ public sealed class Station
         ReleasedUntil = releasedUntil;
     }
 
+    /// <summary>The release durations the design offers: "10 Hours" and "1 hour".</summary>
+    public static IReadOnlyList<int> AllowedReleaseHours { get; } = [1, 10];
+
     public int Id { get; private set; }
     public string Mac { get; private set; }
     public string Ip { get; private set; }
