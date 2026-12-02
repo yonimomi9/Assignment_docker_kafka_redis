@@ -66,6 +66,46 @@ public class StationServiceTests
         Assert.Empty(await service.GetStationsAsync(StationStatus.Released));
     }
 
+    [Fact]
+    public async Task Search_filters_by_text_in_any_field()
+    {
+        var (service, _) = Create(Blocked(1), Blocked(12), Blocked(2));
+
+        var result = await service.GetStationsAsync(null, "10.0.0.1");
+
+        Assert.Equal([1, 12], result.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task Search_and_status_work_together()
+    {
+        var (service, _) = Create(Blocked(1), Released(2, Now, hours: 1), Blocked(3));
+
+        Assert.Equal([2], (await service.GetStationsAsync(StationStatus.Released, "mac")).Select(s => s.Id));
+        Assert.Equal([1, 3], (await service.GetStationsAsync(StationStatus.Blocked, "mac")).Select(s => s.Id));
+        Assert.Empty(await service.GetStationsAsync(StationStatus.Released, "mac3"));
+    }
+
+    [Fact]
+    public async Task Empty_search_returns_everything()
+    {
+        var (service, _) = Create(Blocked(1), Blocked(2));
+
+        Assert.Equal(2, (await service.GetStationsAsync(null, "")).Count);
+        Assert.Equal(2, (await service.GetStationsAsync(null, null)).Count);
+    }
+
+    [Fact]
+    public async Task Expiry_still_runs_when_searching()
+    {
+        var (service, repo) = Create(Released(1, Now.AddHours(-3), hours: 1));
+
+        var result = await service.GetStationsAsync(StationStatus.Blocked, "mac1");
+
+        Assert.Single(result);
+        Assert.Equal([1], repo.Saved.Select(s => s.Id));
+    }
+
     private sealed class FakeStationRepository : IStationRepository
     {
         private readonly List<Station> _stations;

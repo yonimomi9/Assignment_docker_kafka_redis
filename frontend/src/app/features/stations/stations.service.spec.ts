@@ -46,4 +46,34 @@ describe('StationsService', () => {
     expect(req.request.params.get('status')).toBe('Released');
     req.flush([]);
   });
+
+  it('sends the search text when there is one', () => {
+    service.getStations('Blocked', 'acl').subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/stations');
+    expect(req.request.params.get('status')).toBe('Blocked');
+    expect(req.request.params.get('search')).toBe('acl');
+    req.flush([]);
+  });
+
+  it('trims the search text', () => {
+    service.getStations('Blocked', '  acl  ').subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/stations');
+    expect(req.request.params.get('search')).toBe('acl');
+    req.flush([]);
+  });
+
+  it('leaves the search parameter out when the text is empty or blank', () => {
+    service.getStations('Blocked', '').subscribe();
+    service.getStations('Blocked', '   ').subscribe();
+    service.getStations('Blocked').subscribe();
+
+    const requests = http.match((r) => r.url === '/api/stations');
+    expect(requests.length).toBe(3);
+    for (const req of requests) {
+      expect(req.request.urlWithParams).toBe('/api/stations?status=Blocked');
+      req.flush([]);
+    }
+  });
 });

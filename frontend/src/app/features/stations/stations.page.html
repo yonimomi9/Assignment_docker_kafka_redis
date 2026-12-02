@@ -1,15 +1,25 @@
-<h2>Stations: {{ status }}</h2>
+<app-page-header title="Stations" />
+<app-tabs [items]="tabs" />
 
-@if (store.loading()) {
-  <p>Loading…</p>
-} @else if (store.error()) {
-  <p>{{ store.error() }}</p>
-} @else {
-  <p>{{ status }}: {{ store.stations().length }} stations</p>
-  @for (s of store.stations(); track s.id) {
-    <div>
-      {{ s.id }} | {{ s.mac }} | {{ s.ip }} | {{ s.switchDetails }} | {{ s.operatingSystem }} | {{ s.faculty }} |
-      {{ s.blockType }} | {{ s.status }} | {{ s.releasedUntil ?? '-' }}
-    </div>
+<section class="card">
+  <div class="toolbar">
+    <label for="station-search">Search</label>
+    <input
+      id="station-search"
+      type="text"
+      class="search"
+      placeholder="Search"
+      autocomplete="off"
+      [maxlength]="maxSearchLength"
+      [formControl]="search"
+    />
+  </div>
+
+  @if (store.error()) {
+    <p class="note error" role="alert">{{ store.error() }}</p>
+  } @else if (store.loading() && store.stations().length === 0) {
+    <p class="note">Loading…</p>
+  } @else {
+    <app-stations-table [stations]="store.stations()" [showReleaseTime]="status === 'Released'" />
   }
-}
+</section>

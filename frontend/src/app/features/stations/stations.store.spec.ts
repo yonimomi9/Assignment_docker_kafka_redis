@@ -64,4 +64,32 @@ describe('StationsStore', () => {
     expect(store.error()).toBe('Could not load stations.');
     expect(store.stations()).toEqual([]);
   });
+
+  it('passes the search text to the service', () => {
+    const calls: (string | undefined)[] = [];
+    const store = create((_status, search) => {
+      calls.push(search);
+      return new Subject<Station[]>();
+    });
+
+    store.load('Blocked', 'acl');
+    expect(calls).toEqual(['acl']);
+  });
+
+  it('a newer request cancels the older one, so a slow old answer cannot overwrite the new result', () => {
+    const first = new Subject<Station[]>();
+    const second = new Subject<Station[]>();
+    const answers = [first, second];
+    const store = create(() => answers.shift()!);
+    const other = { ...sample, id: 2 };
+
+    store.load('Blocked', 'a');
+    store.load('Blocked', 'ab');
+
+    second.next([other]);
+    first.next([sample]); // the old request answers late
+    expect(first.observed).toBe(false); // it was cancelled
+    expect(store.stations()).toEqual([other]);
+    expect(store.loading()).toBe(false);
+  });
 });

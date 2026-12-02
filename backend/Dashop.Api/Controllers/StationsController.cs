@@ -11,6 +11,8 @@ namespace Dashop.Api.Controllers;
 [Route("api/stations")]
 public class StationsController : ControllerBase
 {
+    public const int MaxSearchLength = 100;
+
     private readonly IStationService _stations;
 
     public StationsController(IStationService stations)
@@ -18,8 +20,27 @@ public class StationsController : ControllerBase
         _stations = stations;
     }
 
-    /// <summary>Lists stations. Optional ?status=Blocked or ?status=Released. A wrong value gives a 400.</summary>
+    /// <summary>
+    /// Lists stations. Optional ?status=Blocked or ?status=Released (a wrong value gives a 400)
+    /// and ?search=text (trimmed, at most 100 characters, otherwise 400).
+    /// </summary>
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<StationDto>>> Get([FromQuery] StationStatus? status, CancellationToken ct) =>
-        Ok(await _stations.GetStationsAsync(status, ct));
+    public async Task<ActionResult<IReadOnlyList<StationDto>>> Get(
+        [FromQuery] StationStatus? status,
+        [FromQuery] string? search,
+        CancellationToken ct)
+    {
+        var text = search?.Trim();
+        if (text is { Length: > MaxSearchLength })
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "The search text is too long.",
+                Detail = $"The search text can have at most {MaxSearchLength} characters.",
+            });
+        }
+
+        return Ok(await _stations.GetStationsAsync(status, text, ct));
+    }
 }

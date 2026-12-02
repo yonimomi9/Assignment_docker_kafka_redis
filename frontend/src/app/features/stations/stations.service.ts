@@ -8,8 +8,16 @@ import { Station, StationStatus } from './station.model';
 export class StationsService {
   private readonly http = inject(HttpClient);
 
-  getStations(status?: StationStatus): Observable<Station[]> {
-    const params = status ? new HttpParams().set('status', status) : undefined;
+  /** Sends status and search only when they have a value, so the URL has no empty parameters. */
+  getStations(status?: StationStatus, search?: string): Observable<Station[]> {
+    let params = new HttpParams();
+    if (status) {
+      params = params.set('status', status);
+    }
+    const text = search?.trim();
+    if (text) {
+      params = params.set('search', text);
+    }
     return this.http.get<Station[]>('/api/stations', { params });
   }
 }

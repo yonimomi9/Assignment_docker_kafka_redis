@@ -94,6 +94,16 @@ Verify
 
 **Goal:** the first real data screen. Design: `02-stations-blocked.png`.
 
+Order of work inside Stage 3 (one sub-part at a time, each approved before coding)
+- 3a to 3e (done): backend list, `station.model`, `StationsService`, `StationsStore`, table and tabs.
+- 3f-1 Search (server side: `search` through controller, service and the `Station.Matches` rule).
+- 3f-2 Sorting (`sortBy`, `sortDir`, same server-side flow, sortable headers).
+- 3g-1 Release, backend (`POST /api/stations/release`, `ReleaseRequest`, service rule, `Station.Release`, tests).
+- 3g-2 Release, frontend (release bar placed simply under the table inside the card, no pinned footer).
+- 3f-3 Refresh control (interval dropdown + Refresh button).
+- 3f-4 Customize Columns (client only, saved in localStorage).
+- The card layout work is postponed to Stage 8 ("Layout polish" below). Do not change the shell before then.
+
 Backend
 - `Station`, `StationDto`, `ReleaseRequest`, enums. Entity methods `Release`, `Block`, `IsReleaseExpired`.
 - `IStationRepository` + `JsonStationRepository`, `IStationService` + `StationService`, `StationsController`.
@@ -192,6 +202,13 @@ Verify
 Frontend
 - Basic pages for Home, Tasks and each Admin section (built from `page-header` + `card`, static sample content).
 - Loading, empty and error states on every screen. Fix the menu typos.
+- Layout polish, done once for all screens (moved here from Stage 3; this touches the Stage 2 shell files):
+  - The page content area and the Message board share a CSS grid in `shell.css`: two columns (content, board) and two rows (top block, main block), using subgrid so a page puts its title and tabs in row 1 and its card in row 2. The board is placed in column 2, row 2, so its top lines up with the card (as in `02-stations-blocked.png` and `04-admin-users.png`). When the board is hidden its column and gap disappear.
+  - Files: `layout/shell/shell.css`, `layout/shell/shell.html` (at most a class that says whether the board column exists), `layout/message-board/message-board.css`, each page's own css, `features/stub/stub.page.css` only if the stub pages look wrong.
+  - The card fills the remaining height. The rows scroll inside it with a thin blue scrollbar on the right (`scrollbar-width: thin`, `scrollbar-color` with the primary blue, plus the WebKit version), and the header row stays visible (`position: sticky; top: 0`, white background).
+  - A reserved footer area at the bottom of the card (top border, `min-height` about 60px). Stage 3 (3g-2) puts the release bar under the table first, and here it moves into this footer.
+  - Responsive: above 900px wide and tall enough, the shell is one screen high with no page scroll. At 900px and below (the board is already a drawer) the card has its natural height and the page scrolls normally. In short windows (for example 200% zoom) the card keeps a `min-height` and the page scrolls instead. Touch targets stay at 40px or more and nothing is hidden.
+  - Check at 1440, 768, 360, 1920 and a short window (about 600px high), including `/home` and `/admin/users`.
 
 Backend
 - Review error responses (consistent ProblemDetails) and add a short `README.md` with run steps and demo credentials.

@@ -51,6 +51,28 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### 5. WITHOUT a token: expect 401
 GET {{Dashop_Api_HostAddress}}/api/stations
 
+### Search (Stage 3f-1). Run the Admin login above first.
+
+### 6. Search found: expect 200 and only stations that have "fingerprint" in a field (any upper/lower case)
+GET {{Dashop_Api_HostAddress}}/api/stations?search=fingerprint
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 7. Status and search together: expect 200, only Blocked stations with "acl"
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 8. Search not found: expect 200 and an empty list []
+GET {{Dashop_Api_HostAddress}}/api/stations?search=zzzzzz
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 9. Empty search: expect 200 and all 25 stations (same as no search)
+GET {{Dashop_Api_HostAddress}}/api/stations?search=
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 10. Search too long (more than 100 characters): expect 400 with a ProblemDetails body
+GET {{Dashop_Api_HostAddress}}/api/stations?search=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

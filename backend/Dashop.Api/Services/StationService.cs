@@ -16,7 +16,7 @@ public sealed class StationService : IStationService
         _time = time;
     }
 
-    public async Task<IReadOnlyList<StationDto>> GetStationsAsync(StationStatus? status, CancellationToken ct = default)
+    public async Task<IReadOnlyList<StationDto>> GetStationsAsync(StationStatus? status, string? search = null, CancellationToken ct = default)
     {
         var all = await _stations.GetAllAsync(ct);
 
@@ -36,6 +36,7 @@ public sealed class StationService : IStationService
 
         return all
             .Where(s => status is null || s.Status == status)
+            .Where(s => s.Matches(search))
             .Select(StationDto.From)
             .ToList();
     }

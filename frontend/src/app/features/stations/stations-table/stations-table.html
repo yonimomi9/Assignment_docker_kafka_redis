@@ -1,0 +1,57 @@
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th class="check">
+          <input
+            type="checkbox"
+            aria-label="Select all stations"
+            [checked]="allSelected()"
+            [indeterminate]="someSelected()"
+            (change)="toggleAll()"
+          />
+        </th>
+        <th class="chevron"></th>
+        <th>Mac</th>
+        <th>IP</th>
+        <th>Switch details</th>
+        <th>Operating system</th>
+        <th>Faculty</th>
+        <th>Block type</th>
+        @if (showReleaseTime()) {
+          <th>Release time</th>
+        }
+        <th class="actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of stations(); track s.id) {
+        <tr [class.selected]="isSelected(s.id)">
+          <td class="check">
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Select ' + s.mac"
+              [checked]="isSelected(s.id)"
+              (change)="toggle(s.id)"
+            />
+          </td>
+          <td class="chevron"><button type="button" class="chev" aria-label="Expand row"></button></td>
+          <td>{{ s.mac }}</td>
+          <td>{{ s.ip }}</td>
+          <td dir="auto">{{ s.switchDetails }}</td>
+          <td>{{ s.operatingSystem }}</td>
+          <td>{{ s.faculty }}</td>
+          <td>{{ s.blockType }}</td>
+          @if (showReleaseTime()) {
+            <td><span class="pill">{{ remaining(s.releasedUntil) }}</span></td>
+          }
+          <td class="actions"><button type="button" class="dots" aria-label="Row actions">&hellip;</button></td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="empty" colspan="10">No stations to show.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

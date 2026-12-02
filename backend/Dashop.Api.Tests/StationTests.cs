@@ -70,6 +70,40 @@ public class StationTests
         Assert.True(station.IsReleaseExpired(Now.AddHours(2)));
     }
 
+    [Theory]
+    [InlineData("456d78")]            // Mac
+    [InlineData("10.0.0")]            // IP
+    [InlineData("gi/1/0")]            // switch details, other case
+    [InlineData("WINDOWS")]           // operating system, other case
+    [InlineData("new dev")]           // faculty
+    [InlineData("ACL")]               // block type
+    [InlineData("  acl  ")]           // spaces around the term are ignored
+    public void Matches_finds_the_term_in_any_search_field(string term)
+    {
+        Assert.True(NewStation().Matches(term));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Matches_everything_when_the_term_is_empty(string? term)
+    {
+        Assert.True(NewStation().Matches(term));
+    }
+
+    [Fact]
+    public void Matches_is_false_when_no_field_contains_the_term()
+    {
+        Assert.False(NewStation().Matches("zzz"));
+    }
+
+    [Fact]
+    public void Matches_does_not_look_at_status()
+    {
+        Assert.False(NewStation().Matches("Blocked"));
+    }
+
     [Fact]
     public void IsReleaseExpired_is_false_for_a_blocked_station()
     {

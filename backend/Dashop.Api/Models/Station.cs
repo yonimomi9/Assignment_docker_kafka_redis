@@ -58,6 +58,29 @@ public sealed class Station
         ReleasedUntil = now.AddHours(hours);
     }
 
+    /// <summary>
+    /// Search rule: true when the term is empty, or appears (ignoring upper/lower case) in Mac, IP,
+    /// switch details, operating system, faculty or block type.
+    /// </summary>
+    public bool Matches(string? term)
+    {
+        var text = term?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return true;
+        }
+
+        return Contains(Mac, text)
+            || Contains(Ip, text)
+            || Contains(SwitchDetails, text)
+            || Contains(OperatingSystem, text)
+            || Contains(Faculty, text)
+            || Contains(BlockType, text);
+    }
+
+    private static bool Contains(string value, string text) =>
+        value.Contains(text, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True when the station is Released and its release time has passed.</summary>
     public bool IsReleaseExpired(DateTimeOffset now) =>
         Status == StationStatus.Released && ReleasedUntil is { } until && until <= now;
