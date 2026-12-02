@@ -44,7 +44,8 @@
             <td [attr.dir]="c.key === 'switchDetails' ? 'auto' : null">{{ s[c.key] }}</td>
           }
           @if (showReleaseTime()) {
-            <td><span class="pill">{{ remaining(s.releasedUntil) }}</span></td>
+            <!-- No aria-live here: the text changes every second and must not be read out loud each time. -->
+            <td><span class="pill">{{ s.releasedUntil | countdown: clock.now() }}</span></td>
           }
           <td class="actions"><button type="button" class="dots" aria-label="Row actions">&hellip;</button></td>
         </tr>

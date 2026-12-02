@@ -1,4 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { SecondClock } from '../../../shared/clock/second-clock';
+import { CountdownPipe } from '../../../shared/pipes/countdown.pipe';
 import { STATION_COLUMNS, SortDirection, Station, StationColumn, StationSortBy } from '../station.model';
 
 /** Display only. The list and the ticked rows come from the page (the store), and clicks go back as events. */
@@ -6,10 +8,16 @@ import { STATION_COLUMNS, SortDirection, Station, StationColumn, StationSortBy }
   selector: 'app-stations-table',
   templateUrl: './stations-table.html',
   styleUrl: './stations-table.css',
+  imports: [CountdownPipe],
+  // One clock for this table, created with it and destroyed with it.
+  providers: [SecondClock],
 })
 export class StationsTable {
   readonly stations = input.required<Station[]>();
   readonly showReleaseTime = input(false);
+
+  /** The one-second clock behind the countdown pills. It runs only while the Release time column is shown. */
+  protected readonly clock = inject(SecondClock);
   /** Ids of the ticked rows. The store owns them. */
   readonly selectedIds = input<ReadonlySet<number>>(new Set());
   /** A row checkbox was clicked. */
@@ -50,13 +58,15 @@ export class StationsTable {
     return this.selectedIds().has(id);
   }
 
-  /** Time left as HH:MM:SS, calculated when the table is drawn. The ticking countdown comes in Stage 4. */
-  protected remaining(releasedUntil: string | null): string {
-    if (!releasedUntil) {
-      return '-';
-    }
-    const seconds = Math.max(0, Math.floor((new Date(releasedUntil).getTime() - Date.now()) / 1000));
-    const part = (n: number) => String(n).padStart(2, '0');
-    return `${part(Math.floor(seconds / 3600))}:${part(Math.floor((seconds % 3600) / 60))}:${part(seconds % 60)}`;
+
+  constructor() {
+    // The Blocked tab has no countdown, so it never starts the timer.
+    effect(() => {
+      if (this.showReleaseTime()) {
+        this.clock.start();
+      } else {
+        this.clock.stop();
+      }
+    });
   }
 }

@@ -120,6 +120,9 @@ tr.selected td {
 
 .pill {
   display: inline-block;
+  /* Digits all have the same width, so the pill does not change width every second. */
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: rgba(46, 158, 91, 0.14);
