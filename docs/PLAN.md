@@ -14,9 +14,11 @@ Overview:
 | 5 | Users: list | Table, search, sort, paging, View |
 | 6 | Users: actions | Add, Edit, Remove |
 | 7 | Message board | Real messages written by real actions |
-| 8 | Basic pages and polish | Every menu item opens something, full walkthrough |
+| 8 | Final review | Error responses, README, full walkthrough (basic pages and layout polish dropped) |
 
-Every stage ends with: files list, how to verify (CLI and visual), the responsive check (see "Responsive rules" in `CLAUDE.md`), and a question whether to continue.
+Scope rules (`CLAUDE.md`, rules 10 and 11): only screens with a design in `docs/design/` are built, and logic comes before polish. Parts without a design are marked **out of scope: no design** below.
+
+Every stage ends with: files list, how to verify (CLI and visual), a responsive check at 1440, 768 and 360 only, and a question whether to continue.
 
 ---
 
@@ -126,16 +128,15 @@ Verify
 
 **Goal:** the countdown and the automatic re-block. Design: `03-stations-released.png`.
 
-Backend
-- Re-block expired releases inside the `GET /api/stations` flow (and save). Nothing else is new.
-
-Frontend
-- Released tab: extra column Release time with the countdown (`shared/pipes/countdown.pipe`, one shared timer). The same release buttons renew the period.
-
-Verify
-- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
-- CLI: release a station for 1 hour, edit `releasedUntil` in `stations.json` to a past time, call `GET` again, and it is Blocked.
-- Visual: compare with the design. The countdown ticks every second; after it passes zero and the list refreshes, the station moves back to Blocked.
+Parts
+- 4a (done): release means "exactly this long from now", so a release also renews.
+- 4b (done): countdown pipe and one shared one-second clock.
+- 4c (done): the store refreshes when the earliest release ends.
+- 4d (done): the release bar on the Released tab.
+- 4e (done, shrunk by Rule 2): final checks, only these two:
+  - Backend check: release a station for 1 hour, edit `releasedUntil` in `stations.json` to a past time, call `GET /api/stations`, and the station is Blocked.
+  - Final test runs: `dotnet test ../Dashop.slnx` and `ng test`, plus both builds.
+  - Dropped: 1920 / 1024 / 480 widths and the 200% zoom check.
 
 ---
 
@@ -147,13 +148,14 @@ Backend
 - `UserDto`, `PagedResult<T>`. `IUserService` + `UserService` (list with search, sort, paging). `UsersController` (`[Authorize(Roles = "Admin")]`), `GET /api/users`.
 
 Frontend
-- `features/admin/admin.page`: title, breadcrumb, the sub-menu (Preferences ... Logs) and a nested `router-outlet`.
-- `features/admin/users`: `users.page`, `users.service`, `user.model`. Search, sortable Username, "Show" page-size dropdown, paging controls, the Roles and Segments View buttons (open a small popup with the list from the user object).
+- `features/admin/admin.page`: title, breadcrumb, the sub-menu (Preferences ... Logs) and a nested `router-outlet`. Only Users has a design (`04-admin-users.png`); the other sub-menu items stay the existing stubs.
+- `features/admin/users`: `users.page`, `users.service`, `user.model`. Search and sortable Username (`04`), the "Show" page-size dropdown (only drawn in `05` and `06`), paging controls (the paging control itself has no design: keep it minimal, needed for the API's `page`/`pageSize`), the Roles and Segments View buttons shown as in `04`.
+- **Out of scope: no design:** the popup that View would open. The buttons are shown but do nothing. Sorting by First name, Last name, Roles or Segments (only Username shows a sort arrow in the design).
 
 Verify
 - Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
 - CLI: as Admin the list returns `items` and `total`; as Operator the same call returns 403.
-- Visual: compare with the design. Search, sort and page size work; View shows the lists.
+- Visual: compare with `04-admin-users.png`. Search, sort and page size work.
 
 ---
 
@@ -178,7 +180,7 @@ Verify
 
 ## Stage 7: Message board
 
-**Goal:** the right-hand panel with real messages. Design: any of the screenshots.
+**Goal:** the right-hand panel with real messages. Design: the Message board in `02`, `03` and `04` (tabs Messages / Advanced, icon per type, text, time, close button).
 
 Backend
 - `Message`, `MessageDto`, `IMessageRepository` + JSON implementation, `IMessageService` + `MessageService`, `MessagesController` (`GET /api/messages?advanced=`).
@@ -195,24 +197,16 @@ Verify
 
 ---
 
-## Stage 8: Basic pages and polish
+## Stage 8: Final review
 
-**Goal:** nothing leads to a dead end, then a full walkthrough.
+**Goal:** a short, logic-focused finish. Under Rules 1 and 2 most of the old Stage 8 is dropped.
 
-Frontend
-- Basic pages for Home, Tasks and each Admin section (built from `page-header` + `card`, static sample content).
-- Loading, empty and error states on every screen. Fix the menu typos.
-- Layout polish, done once for all screens (moved here from Stage 3; this touches the Stage 2 shell files):
-  - The page content area and the Message board share a CSS grid in `shell.css`: two columns (content, board) and two rows (top block, main block), using subgrid so a page puts its title and tabs in row 1 and its card in row 2. The board is placed in column 2, row 2, so its top lines up with the card (as in `02-stations-blocked.png` and `04-admin-users.png`). When the board is hidden its column and gap disappear.
-  - Files: `layout/shell/shell.css`, `layout/shell/shell.html` (at most a class that says whether the board column exists), `layout/message-board/message-board.css`, each page's own css, `features/stub/stub.page.css` only if the stub pages look wrong.
-  - The card fills the remaining height. The rows scroll inside it with a thin blue scrollbar on the right (`scrollbar-width: thin`, `scrollbar-color` with the primary blue, plus the WebKit version), and the header row stays visible (`position: sticky; top: 0`, white background).
-  - A reserved footer area at the bottom of the card (top border, `min-height` about 60px). Stage 3 (3g-2) puts the release bar under the table first, and here it moves into this footer.
-  - Responsive: above 900px wide and tall enough, the shell is one screen high with no page scroll. At 900px and below (the board is already a drawer) the card has its natural height and the page scrolls normally. In short windows (for example 200% zoom) the card keeps a `min-height` and the page scrolls instead. Touch targets stay at 40px or more and nothing is hidden.
-  - Check at 1440, 768, 360, 1920 and a short window (about 600px high), including `/home` and `/admin/users`.
+Kept
+- Backend: review error responses (consistent ProblemDetails) and add a short `README.md` with run steps and demo credentials.
+- Loading, empty and error states only on the screens we built (Users table; Stations already has them).
+- Full walkthrough in the order: login, stations, release, released tab, users add / edit / remove, message board, logout. Report anything that does not match the designs. Browser check at 1440 / 768 / 360 only.
 
-Backend
-- Review error responses (consistent ProblemDetails) and add a short `README.md` with run steps and demo credentials.
-
-Verify
-- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
-- Full walkthrough in the order: login, stations, release, released tab, users add / edit / remove, message board, logout. Report anything that does not match the designs.
+Out of scope: no design (dropped)
+- Basic pages for Home, Tasks and each Admin section: the existing stub pages stay as they are, nothing more is built.
+- "Layout polish" (shared grid, board aligned with the card, sticky header and thin scrollbar, reserved footer, short-window behaviour): dropped. If one small fix is needed to make a built screen usable, it is done on its own and kept minimal.
+- The menu-label typos are already fixed.

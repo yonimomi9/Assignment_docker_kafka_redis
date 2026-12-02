@@ -32,7 +32,10 @@ export class StationsService {
     return this.http.get<Station[]>('/api/stations', { params });
   }
 
-  /** Releases the given stations for 1 or 10 hours. The API skips stations that are not Blocked. */
+  /**
+   * Releases the given stations for 1 or 10 hours, counted from now. A Blocked station becomes Released and a Released
+   * one is renewed (its end time is replaced, even by an earlier one). The API skips only ids that do not exist.
+   */
   releaseStations(ids: number[], hours: ReleaseHours): Observable<ReleaseResult> {
     return this.http.post<ReleaseResult>('/api/stations/release', { ids, hours });
   }

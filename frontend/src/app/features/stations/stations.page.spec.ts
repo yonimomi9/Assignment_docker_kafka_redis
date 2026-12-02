@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { COLUMNS_STORAGE_KEY } from './station-columns.store';
 import { Station } from './station.model';
 import { StationsPage } from './stations.page';
@@ -128,5 +129,71 @@ describe('StationsPage: customize columns', () => {
     localStorage.setItem(COLUMNS_STORAGE_KEY, '{oops');
     const { el } = await openPage();
     expect(headers(el).length).toBe(6);
+  });
+});
+
+describe('StationsPage: release bar on both tabs', () => {
+  const releasedStation = (id: number): Station => ({
+    ...station(id),
+    status: 'Released',
+    releasedUntil: new Date(Date.now() + 3600_000).toISOString(),
+  });
+
+  async function openPage(url: string) {
+    const getCalls: unknown[][] = [];
+    const releaseCalls: unknown[][] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'stations/blocked', component: StationsPage, data: { status: 'Blocked' } },
+          { path: 'stations/released', component: StationsPage, data: { status: 'Released' } },
+        ]),
+        {
+          provide: StationsService,
+          useValue: {
+            getStations: (...args: unknown[]) => {
+              getCalls.push(args);
+              return of(args[0] === 'Released' ? [releasedStation(1), releasedStation(2)] : [station(1), station(2)]);
+            },
+            releaseStations: (...args: unknown[]) => {
+              releaseCalls.push(args);
+              return of({ releasedCount: 2, skippedIds: [] });
+            },
+          },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    harness.detectChanges();
+    return { harness, el: harness.routeNativeElement as HTMLElement, getCalls, releaseCalls };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('the release bar is shown on the Blocked and on the Released tab', async () => {
+    for (const url of ['/stations/blocked', '/stations/released']) {
+      const { el } = await openPage(url);
+      expect(el.querySelector('app-release-bar'), url).not.toBeNull();
+      expect(el.textContent).toContain('Release stations for');
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('on the Released tab: tick two rows, click 1 hour; sends the ids and hours, reloads, clears the ticks, stays on Released', async () => {
+    const { harness, el, getCalls, releaseCalls } = await openPage('/stations/released');
+    el.querySelector<HTMLInputElement>('thead input[type=checkbox]')!.click();
+    harness.detectChanges();
+    expect(el.querySelector('.count')?.textContent).toContain('2 selected');
+
+    [...el.querySelectorAll<HTMLButtonElement>('button.release')].find((b) => b.textContent?.trim() === '1 hour')!.click();
+    harness.detectChanges();
+
+    expect(releaseCalls).toEqual([[[1, 2], 1]]);
+    expect(getCalls.length).toBe(2);
+    expect(getCalls[1][0]).toBe('Released');
+    expect(el.querySelector('.count')?.textContent).toContain('0 selected');
+    expect(el.querySelector('[role=status]')?.textContent).toContain('2 released');
+    expect(el.querySelector('[role=status]')?.textContent).not.toContain('skipped');
+    expect(el.querySelectorAll('tbody .pill').length).toBe(2); // still on the Released list
   });
 });

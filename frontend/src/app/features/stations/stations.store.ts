@@ -9,7 +9,14 @@ import {
   StationSortBy,
   StationStatus,
 } from './station.model';
+import { NOW_MS } from '../../shared/clock/second-clock';
 import { StationsService } from './stations.service';
+
+/** Extra wait after an end time, because the server's clock can differ a little from the browser's. */
+const EXPIRY_MARGIN_MS = 1000;
+
+/** setTimeout cannot wait longer than this (about 24.8 days). A longer wait fires early and plans again. */
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 /** How long the "2 released, 1 skipped" message stays on screen. */
 const RESULT_MESSAGE_MS = 4000;
@@ -26,6 +33,7 @@ type LoadMode = 'replace' | 'refresh';
 @Injectable()
 export class StationsStore {
   private readonly service = inject(StationsService);
+  private readonly nowMs = inject(NOW_MS);
 
   private readonly _stations = signal<Station[]>([]);
   private readonly _loading = signal(false);
@@ -48,6 +56,10 @@ export class StationsStore {
   private current?: Subscription;
   private messageTimer?: ReturnType<typeof setTimeout>;
   private refreshTimer?: ReturnType<typeof setInterval>;
+  /** One timer for the earliest end time on the Released tab. */
+  private expiryTimer?: ReturnType<typeof setTimeout>;
+  /** End times up to this one (ms) were already refreshed for. If the server still returns them, we do not ask again (no loop). */
+  private handledEndMs?: number;
 
   readonly stations = this._stations.asReadonly();
   /** True while any list request is running. */
@@ -73,6 +85,7 @@ export class StationsStore {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.messageTimer);
       clearInterval(this.refreshTimer);
+      clearTimeout(this.expiryTimer);
       this.current?.unsubscribe();
     });
   }
@@ -199,6 +212,45 @@ export class StationsStore {
     }
   }
 
+  private cancelExpiryPlan(): void {
+    clearTimeout(this.expiryTimer);
+    this.expiryTimer = undefined;
+  }
+
+  /**
+   * Released tab only: one timer for the earliest end time among the loaded stations. When it passes (plus a
+   * small margin) the normal silent refresh() runs, and the server moves the expired stations back to Blocked.
+   * Stations that end together cause one refresh. It never loops: an end time we already refreshed for, or one
+   * that is already past, is left to the normal auto refresh.
+   */
+  private planExpiryRefresh(): void {
+    this.cancelExpiryPlan();
+    if (this.status !== 'Released') {
+      return;
+    }
+
+    const ends = this._stations()
+      .map((s) => (s.releasedUntil ? Date.parse(s.releasedUntil) : NaN))
+      .filter((ms) => Number.isFinite(ms) && ms > (this.handledEndMs ?? -Infinity));
+    if (ends.length === 0) {
+      return;
+    }
+
+    const earliest = Math.min(...ends);
+    const delay = earliest + EXPIRY_MARGIN_MS - this.nowMs();
+    if (delay <= 0) {
+      return;
+    }
+
+    this.expiryTimer = setTimeout(() => {
+      this.expiryTimer = undefined;
+      if (this.nowMs() >= earliest) {
+        this.handledEndMs = earliest; // refreshed for this end time once; do not ask again for it
+      }
+      this.refresh(); // ignored while another request runs; that request's answer plans again
+    }, Math.min(delay, MAX_TIMEOUT_MS));
+  }
+
   private fetch(mode: LoadMode): void {
     this.current?.unsubscribe();
     if (mode === 'replace') {
@@ -209,6 +261,7 @@ export class StationsStore {
     }
     this._loading.set(true);
     this.restartTimer();
+    this.cancelExpiryPlan(); // the new answer plans it again
 
     this.current = this.service.getStations(this.status, this.search, this._sortBy(), this._sortDir()).subscribe({
       next: (stations) => {
@@ -220,6 +273,7 @@ export class StationsStore {
         this._refreshError.set(null);
         this._loaded.set(true);
         this._loading.set(false);
+        this.planExpiryRefresh();
       },
       error: () => {
         this._loaded.set(true);
@@ -236,6 +290,7 @@ export class StationsStore {
               : 'Could not refresh the list.',
           );
         }
+        this.planExpiryRefresh(); // the old rows are still shown, so the plan stays
       },
     });
   }

@@ -3,6 +3,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ReleaseHours, ReleaseResult, SortDirection, Station, StationSortBy } from './station.model';
 import { StationsService } from './stations.service';
+import { NOW_MS } from '../../shared/clock/second-clock';
 import { StationsStore } from './stations.store';
 
 const sample: Station = {
@@ -708,6 +709,243 @@ describe('StationsStore', () => {
       store.resetSortIfHidden(without('ip'));
 
       expect(store.selectedCount()).toBe(0);
+    });
+  });
+
+  describe('refresh when a release ends (fake timers)', () => {
+    const T0 = Date.parse('2026-12-02T12:00:00Z');
+    const at = (seconds: number) => new Date(T0 + seconds * 1000).toISOString();
+    const rel = (id: number, seconds: number | null): Station => ({
+      ...sample,
+      id,
+      status: 'Released',
+      releasedUntil: seconds === null ? null : at(seconds),
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(T0);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    /** Auto refresh is Off, so only the end-time timer can cause a second call. Each call takes the next answer. */
+    function setup(...answers: (Station[] | 'error')[]) {
+      let n = 0;
+      const calls: unknown[][] = [];
+      TestBed.configureTestingModule({
+        providers: [
+          StationsStore,
+          { provide: NOW_MS, useValue: () => Date.now() },
+          {
+            provide: StationsService,
+            useValue: {
+              getStations: (...args: unknown[]) => {
+                calls.push(args);
+                const a = answers[Math.min(n++, answers.length - 1)];
+                return a === 'error' ? throwError(() => new Error('boom')) : of(a);
+              },
+              releaseStations: () => new Subject<ReleaseResult>(),
+            },
+          },
+        ],
+      });
+      const store = TestBed.inject(StationsStore);
+      store.setRefreshSeconds(0);
+      return { store, calls };
+    }
+
+    it('waits for the earliest end time plus the margin, then refreshes once', () => {
+      const { store, calls } = setup([rel(1, 60), rel(2, 30), rel(3, 90)], []);
+      store.load('Released');
+      expect(calls.length).toBe(1);
+
+      vi.advanceTimersByTime(30999);
+      expect(calls.length).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(2);
+    });
+
+    it('stations that end together cause one refresh', () => {
+      const { store, calls } = setup([rel(1, 30), rel(2, 30), rel(3, 30)], []);
+      store.load('Released');
+      vi.advanceTimersByTime(60000);
+      expect(calls.length).toBe(2);
+    });
+
+    it('the refresh is silent and the expired rows disappear', () => {
+      const { store } = setup([rel(1, 30), rel(2, 600)], [rel(2, 600)]);
+      store.load('Released');
+      vi.advanceTimersByTime(31000);
+      expect(store.stations().map((s) => s.id)).toEqual([2]);
+      expect(store.error()).toBeNull();
+    });
+
+    it('plans again after every load, for the next earliest end time', () => {
+      const { store, calls } = setup([rel(1, 30), rel(2, 100)], [rel(2, 100)], []);
+      store.load('Released');
+      vi.advanceTimersByTime(31000);
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(69000); // now 100 s + 0 margin
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(1000);
+      expect(calls.length).toBe(3);
+    });
+
+    it('a new load (search or sort) moves the plan to the new earliest end time', () => {
+      const { store, calls } = setup([rel(1, 30)], [rel(2, 500)], []);
+      store.load('Released');
+      store.load('Released', 'x'); // answer has only a late end time
+      vi.advanceTimersByTime(60000);
+      expect(calls.length).toBe(2); // the old 30 s plan is gone
+    });
+
+    it('does not schedule on the Blocked tab', () => {
+      const { store, calls } = setup([{ ...sample, releasedUntil: at(30) }], []);
+      store.load('Blocked');
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(60000);
+      expect(calls.length).toBe(1);
+      expect(store).toBeTruthy();
+    });
+
+    it('does not schedule when no station has a valid end time', () => {
+      const { store } = setup([rel(1, null), { ...rel(2, 1), releasedUntil: 'nonsense' }]);
+      store.load('Released');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('no loop: if the server still returns the same station, it does not ask again', () => {
+      const same = [rel(1, 30)];
+      const { store, calls } = setup(same);
+      store.load('Released');
+      vi.advanceTimersByTime(600000);
+      expect(calls.length).toBe(2); // one extra refresh only
+      expect(store.stations().length).toBe(1);
+    });
+
+    it('an end time that is already past is left to the normal auto refresh', () => {
+      const { store, calls } = setup([rel(1, -30)]);
+      store.load('Released');
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(600000);
+      expect(calls.length).toBe(1);
+      expect(store).toBeTruthy();
+    });
+
+    it('a renewed station (a new end time) is planned again', () => {
+      const { store, calls } = setup([rel(1, 30)], [rel(1, 200)], []);
+      store.load('Released');
+      vi.advanceTimersByTime(31000);
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(170000);
+      expect(calls.length).toBe(3);
+    });
+
+    it('a very long wait is clamped, fires early and plans again', () => {
+      const far = 40 * 24 * 3600; // 40 days
+      const { store, calls } = setup([rel(1, far)], [rel(1, far)], []);
+      store.load('Released');
+      vi.advanceTimersByTime(2_147_483_647);
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(far * 1000 - 2_147_483_647 + 1000);
+      expect(calls.length).toBe(3);
+    });
+
+    it('a failed refresh keeps the rows and the plan', () => {
+      const { store, calls } = setup([rel(1, 30), rel(2, 90)], 'error', []);
+      store.load('Released');
+      vi.advanceTimersByTime(31000);
+      expect(calls.length).toBe(2);
+      expect(store.stations().length).toBe(2);
+      expect(store.refreshError()).not.toBeNull();
+      vi.advanceTimersByTime(60000); // end of station 2 at 90 s + margin
+      expect(calls.length).toBe(3);
+    });
+
+    it('while a request runs there is no timer; its answer plans again', () => {
+      const answers: Subject<Station[]>[] = [];
+      TestBed.configureTestingModule({
+        providers: [
+          StationsStore,
+          { provide: NOW_MS, useValue: () => Date.now() },
+          {
+            provide: StationsService,
+            useValue: {
+              getStations: () => {
+                const s = new Subject<Station[]>();
+                answers.push(s);
+                return s;
+              },
+              releaseStations: () => new Subject<ReleaseResult>(),
+            },
+          },
+        ],
+      });
+      const store = TestBed.inject(StationsStore);
+      store.setRefreshSeconds(0);
+      store.load('Released');
+      answers[0].next([rel(1, 30), rel(2, 120)]);
+      store.refresh(); // a request is running
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(31000);
+      expect(answers.length).toBe(2); // nothing extra was asked
+      answers[1].next([rel(2, 120)]);
+      vi.advanceTimersByTime(90000);
+      expect(answers.length).toBe(3);
+    });
+
+    it('clears the timer when the tab changes', () => {
+      const { store, calls } = setup([rel(1, 30)], [sample]);
+      store.load('Released');
+      store.load('Blocked');
+      vi.advanceTimersByTime(60000);
+      expect(calls.length).toBe(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('a release (renew) on the Released tab moves the planned refresh to the new end time', () => {
+      let list = [rel(1, 30)];
+      const calls: unknown[][] = [];
+      TestBed.configureTestingModule({
+        providers: [
+          StationsStore,
+          { provide: NOW_MS, useValue: () => Date.now() },
+          {
+            provide: StationsService,
+            useValue: {
+              getStations: (...args: unknown[]) => {
+                calls.push(args);
+                return of(list);
+              },
+              releaseStations: () => of({ releasedCount: 1, skippedIds: [] }),
+            },
+          },
+        ],
+      });
+      const store = TestBed.inject(StationsStore);
+      store.setRefreshSeconds(0);
+      store.load('Released');
+      store.toggle(1);
+
+      list = [rel(1, 3600)]; // the server renewed the station to 1 hour from now
+      store.release(1); // sends the release, then reloads
+      expect(calls.length).toBe(2);
+      expect(store.selectedCount()).toBe(0);
+
+      vi.advanceTimersByTime(60000); // the old 30 s plan is gone: no refresh at 31 s
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(3541000); // 3600 s + margin
+      expect(calls.length).toBe(3);
+    });
+
+    it('no timer is left after the page is destroyed', () => {
+      const { store, calls } = setup([rel(1, 30)], []);
+      store.load('Released');
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      TestBed.resetTestingModule();
+      vi.advanceTimersByTime(600000);
+      expect(calls.length).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

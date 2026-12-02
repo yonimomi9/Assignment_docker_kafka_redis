@@ -83,7 +83,7 @@ Files are created from sample data on first run by a seeder (each stage seeds it
 - Routes: `/login` public; `/stations/blocked`, `/stations/released` need login; `/admin/users` and `/admin/:section` need login + Admin; `/home`, `/tasks` need login; everything else redirects to `/stations`.
 - Dev: the Angular dev server proxies `/api` to `http://localhost:5080`, so no CORS.
 - Customize Columns is client only (localStorage). The Stations list refreshes on the chosen interval; the Released countdown is computed in the client from `releasedUntil`.
-- Pages with no Figma design (Home, Tasks, Admin: Preferences, Roles, Maintenance, ForeScout, Policies, Segments, KeyCloak, Cache, Logs) are simple pages built from `page-header` + `card` with static sample content.
+- Pages with no Figma design (Home, Tasks, Admin: Preferences, Roles, Maintenance, ForeScout, Policies, Segments, KeyCloak, Cache, Logs) stay the simple stub pages that exist now. Do not build more (see rule 10).
 - Fix the design typos in menu labels: "Cahce" -> "Cache", "KeyCloack" -> "KeyCloak".
 - Language button is shown as in the design; switching language is out of scope.
 
@@ -100,7 +100,7 @@ The whole site must be responsive and scalable. If the window is shrunk or the b
 - Modals/dialogs: `max-width` with side margins, `max-height` with internal scroll, never larger than the viewport.
 - Touch targets are at least 40px on small screens.
 - Forms and inputs are `width: 100%` of their container, with a sensible `max-width`.
-- Check every stage at 1440, 768 and 360px wide in a real browser, and report what was seen. The layout must still hold at 1920 and at 200% zoom, but these are no longer checked every stage.
+- Check every stage at 1440, 768 and 360px wide in a real browser, and report what was seen. Nothing more is checked (rule 11); the layout rules above still apply when writing the CSS.
 
 ## How we work (important)
 
@@ -118,7 +118,9 @@ The user is a student who wants to **understand, check and see** every step. Rul
 7. End with: what is done, what the user should check, and ask whether to continue to the next stage.
 8. Propose a git commit message at the end of each stage. Only commit when the user asks.
 9. **Priority: structure over pixels.** The goal is a correct fullstack structure and a real client-server integration (layers, DI, API, JSON data), not a pixel-perfect UI. Match the Figma screens reasonably (layout, colors, fonts, main spacing) with the values we already have. Do not measure PNGs element by element and do not fix small pixel differences. Spend the effort on the backend/frontend flow of each stage and on verifying it end to end. Keep the final report short: what was built, what to check, what is missing.
-10. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
+10. **Scope: only screens with a real design.** Implement only what has a design in `docs/design/*.png` (01-login to 06-remove-user). Screens, tabs, menu items or dialogs without a design there are NOT implemented. Keep the existing stub pages and sidebar items as they are, and build no more.
+11. **Focus: logic first.** Spend less effort on design and frontend polish and more on logic, structure and the client-server flow. A reasonable match to the design is enough: no extra pixel work, no extra width checks beyond 1440 / 768 / 360, no new visual components unless the screen needs them.
+12. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
 
 ## Commands
 
@@ -140,4 +142,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stage 2 (finished and committed). Stage 3 has not started. Update this line when a stage is finished.
+Stages 0 to 4 are finished (4e done). Stage 5 has not started. Update this line when a stage is finished.
