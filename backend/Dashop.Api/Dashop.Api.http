@@ -73,6 +73,56 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{Dashop_Api_HostAddress}}/api/stations?search=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Sorting (Stage 3f-2). Run the Admin login above first.
+
+### 11. No sort given: expect 200, sorted by mac ascending (the default)
+GET {{Dashop_Api_HostAddress}}/api/stations
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 12. Sort by mac ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=mac&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 13. Sort by ip ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 14. Sort by switchDetails ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=switchDetails&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 15. Sort by operatingSystem ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=operatingSystem&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 16. Sort by faculty ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=faculty&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 17. Sort by blockType ascending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=blockType&sortDir=asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 18. IP descending: expect 200, numeric order (the highest address first, so 10.20.0.11 comes before 10.20.0.2)
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 19. Block type descending: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=blockType&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 20. Status + search + sort together: expect 200, Blocked stations with "acl", IP descending
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl&sortBy=ip&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 21. Invalid sortBy: expect 400 with a ProblemDetails body
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=status
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 22. Invalid sortDir: expect 400 with a ProblemDetails body
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=up
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

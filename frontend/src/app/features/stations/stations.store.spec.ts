@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, throwError } from 'rxjs';
-import { Station } from './station.model';
+import { SortDirection, Station, StationSortBy } from './station.model';
 import { StationsService } from './stations.service';
 import { StationsStore } from './stations.store';
 
@@ -91,5 +91,77 @@ describe('StationsStore', () => {
     expect(first.observed).toBe(false); // it was cancelled
     expect(store.stations()).toEqual([other]);
     expect(store.loading()).toBe(false);
+  });
+
+  describe('sorting', () => {
+    type Call = { status?: string; search?: string; sortBy?: StationSortBy; sortDir?: SortDirection };
+
+    function createRecording() {
+      const calls: Call[] = [];
+      const answers: Subject<Station[]>[] = [];
+      const store = create((status, search, sortBy, sortDir) => {
+        calls.push({ status, search, sortBy, sortDir });
+        const answer = new Subject<Station[]>();
+        answers.push(answer);
+        return answer;
+      });
+      return { store, calls, answers };
+    }
+
+    it('starts with mac ascending, and the first load sends it', () => {
+      const { store, calls } = createRecording();
+
+      expect(store.sortBy()).toBe('mac');
+      expect(store.sortDir()).toBe('asc');
+
+      store.load('Blocked');
+      expect(calls).toEqual([{ status: 'Blocked', search: '', sortBy: 'mac', sortDir: 'asc' }]);
+    });
+
+    it('a new column sorts ascending and loads again with the same status and search', () => {
+      const { store, calls } = createRecording();
+      store.load('Released', 'acl');
+
+      store.sort('ip');
+
+      expect(store.sortBy()).toBe('ip');
+      expect(store.sortDir()).toBe('asc');
+      expect(calls[1]).toEqual({ status: 'Released', search: 'acl', sortBy: 'ip', sortDir: 'asc' });
+    });
+
+    it('the same column again flips the direction each time', () => {
+      const { store, calls } = createRecording();
+      store.load('Blocked');
+
+      store.sort('mac');
+      expect(store.sortDir()).toBe('desc');
+      expect(calls[1].sortDir).toBe('desc');
+
+      store.sort('mac');
+      expect(store.sortDir()).toBe('asc');
+      expect(calls[2].sortDir).toBe('asc');
+    });
+
+    it('a sort change cancels the request that is still running', () => {
+      const { store, answers } = createRecording();
+      const other = { ...sample, id: 2 };
+      store.load('Blocked');
+      store.sort('ip');
+
+      answers[1].next([other]);
+      answers[0].next([sample]); // slow old answer
+      expect(answers[0].observed).toBe(false);
+      expect(store.stations()).toEqual([other]);
+    });
+
+    it('a later search keeps the chosen sort', () => {
+      const { store, calls } = createRecording();
+      store.load('Blocked');
+      store.sort('faculty');
+
+      store.load('Blocked', 'abc');
+
+      expect(calls[2]).toEqual({ status: 'Blocked', search: 'abc', sortBy: 'faculty', sortDir: 'asc' });
+    });
   });
 });

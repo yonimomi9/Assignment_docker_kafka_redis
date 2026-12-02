@@ -12,12 +12,16 @@
           />
         </th>
         <th class="chevron"></th>
-        <th>Mac</th>
-        <th>IP</th>
-        <th>Switch details</th>
-        <th>Operating system</th>
-        <th>Faculty</th>
-        <th>Block type</th>
+        @for (c of columns; track c.key) {
+          <th [attr.aria-sort]="ariaSort(c.key)">
+            <button type="button" class="sort" [class.active]="sortBy() === c.key" (click)="sortChange.emit(c.key)">
+              {{ c.label }}
+              @if (sortBy() === c.key) {
+                <span class="arrow" [class.desc]="sortDir() === 'desc'" aria-hidden="true"></span>
+              }
+            </button>
+          </th>
+        }
         @if (showReleaseTime()) {
           <th>Release time</th>
         }

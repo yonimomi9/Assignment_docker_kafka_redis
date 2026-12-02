@@ -23,11 +23,15 @@ public class StationsController : ControllerBase
     /// <summary>
     /// Lists stations. Optional ?status=Blocked or ?status=Released (a wrong value gives a 400)
     /// and ?search=text (trimmed, at most 100 characters, otherwise 400).
+    /// ?sortBy=mac|ip|switchDetails|operatingSystem|faculty|blockType and ?sortDir=asc|desc (default: mac, asc).
+    /// Any other sort value gives a 400.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<StationDto>>> Get(
         [FromQuery] StationStatus? status,
         [FromQuery] string? search,
+        [FromQuery] string? sortBy,
+        [FromQuery] string? sortDir,
         CancellationToken ct)
     {
         var text = search?.Trim();
@@ -41,6 +45,16 @@ public class StationsController : ControllerBase
             });
         }
 
-        return Ok(await _stations.GetStationsAsync(status, text, ct));
+        if (!StationSortOptions.TryParse(sortBy, sortDir, out var sort, out var sortError))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "The sort options are not valid.",
+                Detail = sortError,
+            });
+        }
+
+        return Ok(await _stations.GetStationsAsync(status, text, sort, ct));
     }
 }

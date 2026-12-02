@@ -1,3 +1,4 @@
+using Dashop.Api.Dtos;
 using Dashop.Api.Models;
 using Dashop.Api.Repositories.Interfaces;
 using Dashop.Api.Services;
@@ -104,6 +105,107 @@ public class StationServiceTests
 
         Assert.Single(result);
         Assert.Equal([1], repo.Saved.Select(s => s.Id));
+    }
+
+    private static Station Make(
+        int id, string mac = "m", string ip = "10.0.0.1", string sw = "sw", string os = "os", string faculty = "f", string block = "acl") =>
+        new(id, mac, ip, sw, os, faculty, block, StationStatus.Blocked, null);
+
+    private static IEnumerable<int> Ids(IEnumerable<StationDto> stations) => stations.Select(s => s.Id);
+
+    [Fact]
+    public async Task Default_order_is_mac_ascending_whatever_the_file_order()
+    {
+        var (service, _) = Create(Make(1, mac: "cc"), Make(2, mac: "aa"), Make(3, mac: "bb"));
+
+        Assert.Equal([2, 3, 1], Ids(await service.GetStationsAsync(null)));
+        Assert.Equal([2, 3, 1], Ids(await service.GetStationsAsync(null, null, null)));
+    }
+
+    [Fact]
+    public async Task Ip_sorts_by_number_not_by_text()
+    {
+        var (service, _) = Create(
+            Make(1, ip: "10.20.0.11"), Make(2, ip: "10.20.0.2"), Make(3, ip: "10.100.0.1"), Make(4, ip: "10.20.0.1"));
+
+        var asc = await service.GetStationsAsync(null, null, new StationSortOptions(StationSortBy.Ip, SortDirection.Asc));
+        var desc = await service.GetStationsAsync(null, null, new StationSortOptions(StationSortBy.Ip, SortDirection.Desc));
+
+        Assert.Equal([4, 2, 1, 3], Ids(asc));   // .0.1, .0.2, .0.11, 100.0.1
+        Assert.Equal([3, 1, 2, 4], Ids(desc));
+    }
+
+    [Fact]
+    public async Task Descending_is_the_reverse_of_ascending()
+    {
+        var (service, _) = Create(Make(1, mac: "bb"), Make(2, mac: "cc"), Make(3, mac: "aa"));
+
+        var asc = await service.GetStationsAsync(null, null, new(StationSortBy.Mac, SortDirection.Asc));
+        var desc = await service.GetStationsAsync(null, null, new(StationSortBy.Mac, SortDirection.Desc));
+
+        Assert.Equal([3, 1, 2], Ids(asc));
+        Assert.Equal([2, 1, 3], Ids(desc));
+    }
+
+    [Fact]
+    public async Task Text_sort_ignores_upper_and_lower_case()
+    {
+        var (service, _) = Create(Make(1, os: "windows"), Make(2, os: "Apple"), Make(3, os: "Linux"));
+
+        var result = await service.GetStationsAsync(null, null, new(StationSortBy.OperatingSystem, SortDirection.Asc));
+
+        Assert.Equal([2, 3, 1], Ids(result));
+    }
+
+    [Theory]
+    [InlineData(StationSortBy.Mac)]
+    [InlineData(StationSortBy.SwitchDetails)]
+    [InlineData(StationSortBy.OperatingSystem)]
+    [InlineData(StationSortBy.Faculty)]
+    [InlineData(StationSortBy.BlockType)]
+    public async Task Every_text_column_sorts_by_its_own_field(StationSortBy by)
+    {
+        // Station 1 has the largest value in the sorted column only; all other columns say the opposite.
+        Station Build(int id, string big, string small) => by switch
+        {
+            StationSortBy.Mac => Make(id, mac: big, sw: small, os: small, faculty: small, block: small),
+            StationSortBy.SwitchDetails => Make(id, mac: small, sw: big, os: small, faculty: small, block: small),
+            StationSortBy.OperatingSystem => Make(id, mac: small, sw: small, os: big, faculty: small, block: small),
+            StationSortBy.Faculty => Make(id, mac: small, sw: small, os: small, faculty: big, block: small),
+            _ => Make(id, mac: small, sw: small, os: small, faculty: small, block: big),
+        };
+        var (service, _) = Create(Build(1, "z", "a"), Build(2, "a", "z"));
+
+        var result = await service.GetStationsAsync(null, null, new(by, SortDirection.Asc));
+
+        Assert.Equal([2, 1], Ids(result));
+    }
+
+    [Fact]
+    public async Task Equal_values_keep_a_steady_order_by_id()
+    {
+        var (service, _) = Create(Make(3, faculty: "x"), Make(1, faculty: "x"), Make(2, faculty: "x"));
+
+        var result = await service.GetStationsAsync(null, null, new(StationSortBy.Faculty, SortDirection.Desc));
+
+        Assert.Equal([1, 2, 3], Ids(result));
+    }
+
+    [Fact]
+    public async Task Sort_works_together_with_status_and_search()
+    {
+        var released = Make(4, ip: "10.0.0.4", block: "acl");
+        released.Release(1, Now);
+        var (service, _) = Create(
+            Make(1, ip: "10.0.0.11", block: "acl"),
+            Make(2, ip: "10.0.0.2", block: "acl"),
+            Make(3, ip: "10.0.0.3", block: "Port Block"),
+            released);
+
+        var result = await service.GetStationsAsync(
+            StationStatus.Blocked, "acl", new StationSortOptions(StationSortBy.Ip, SortDirection.Desc));
+
+        Assert.Equal([1, 2], Ids(result)); // station 3 does not match, station 4 is Released
     }
 
     private sealed class FakeStationRepository : IStationRepository

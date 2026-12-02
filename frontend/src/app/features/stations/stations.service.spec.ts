@@ -76,4 +76,23 @@ describe('StationsService', () => {
       req.flush([]);
     }
   });
+
+  it('sends sortBy and sortDir with the other parameters', () => {
+    service.getStations('Blocked', 'acl', 'ip', 'desc').subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/stations');
+    expect(req.request.params.get('sortBy')).toBe('ip');
+    expect(req.request.params.get('sortDir')).toBe('desc');
+    expect(req.request.params.get('search')).toBe('acl');
+    req.flush([]);
+  });
+
+  it('sends no sort parameters when no sort is given', () => {
+    service.getStations('Blocked', 'acl').subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/stations');
+    expect(req.request.params.has('sortBy')).toBe(false);
+    expect(req.request.params.has('sortDir')).toBe(false);
+    req.flush([]);
+  });
 });

@@ -20,6 +20,12 @@
   } @else if (store.loading() && store.stations().length === 0) {
     <p class="note">Loading…</p>
   } @else {
-    <app-stations-table [stations]="store.stations()" [showReleaseTime]="status === 'Released'" />
+    <app-stations-table
+      [stations]="store.stations()"
+      [showReleaseTime]="status === 'Released'"
+      [sortBy]="store.sortBy()"
+      [sortDir]="store.sortDir()"
+      (sortChange)="store.sort($event)"
+    />
   }
 </section>

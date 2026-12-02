@@ -12,3 +12,8 @@ export interface Station {
   status: StationStatus;
   releasedUntil: string | null;
 }
+
+/** The columns the API can sort by. The values are the exact names the API accepts. */
+export type StationSortBy = 'mac' | 'ip' | 'switchDetails' | 'operatingSystem' | 'faculty' | 'blockType';
+
+export type SortDirection = 'asc' | 'desc';

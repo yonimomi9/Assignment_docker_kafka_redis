@@ -50,4 +50,53 @@ describe('StationsTable', () => {
     fixture.detectChanges();
     expect([...el.querySelectorAll<HTMLInputElement>('tbody input')].some((i) => i.checked)).toBe(false);
   });
+
+  describe('sortable headers', () => {
+    function renderSorted(sortBy: string, sortDir: string) {
+      const fixture = TestBed.createComponent(StationsTable);
+      fixture.componentRef.setInput('stations', [station(1)]);
+      fixture.componentRef.setInput('sortBy', sortBy);
+      fixture.componentRef.setInput('sortDir', sortDir);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('has a real button in each of the six column headers', () => {
+      const el = renderSorted('mac', 'asc').nativeElement as HTMLElement;
+      const labels = [...el.querySelectorAll('thead th button.sort')].map((b) => b.textContent?.trim());
+      expect(labels).toEqual(['Mac', 'IP', 'Switch details', 'Operating system', 'Faculty', 'Block type']);
+    });
+
+    it('marks only the sorted column: active, arrow and aria-sort', () => {
+      const el = renderSorted('ip', 'desc').nativeElement as HTMLElement;
+      const headers = [...el.querySelectorAll<HTMLElement>('thead th')].filter((th) => th.querySelector('button.sort'));
+
+      const ip = headers[1];
+      expect(ip.getAttribute('aria-sort')).toBe('descending');
+      expect(ip.querySelector('button')!.classList).toContain('active');
+      expect(ip.querySelector('.arrow')!.classList).toContain('desc');
+
+      expect(headers[0].getAttribute('aria-sort')).toBe('none');
+      expect(headers[0].querySelector('.arrow')).toBeNull();
+      expect(el.querySelectorAll('.arrow').length).toBe(1);
+    });
+
+    it('shows an ascending arrow as ascending', () => {
+      const el = renderSorted('mac', 'asc').nativeElement as HTMLElement;
+      expect(el.querySelector('th[aria-sort=ascending] .arrow')).not.toBeNull();
+      expect(el.querySelector('.arrow.desc')).toBeNull();
+    });
+
+    it('a click on a header emits that column', () => {
+      const fixture = renderSorted('mac', 'asc');
+      const emitted: string[] = [];
+      fixture.componentInstance.sortChange.subscribe((c) => emitted.push(c));
+
+      const buttons = fixture.nativeElement.querySelectorAll('thead th button.sort') as NodeListOf<HTMLButtonElement>;
+      buttons[3].click();
+      buttons[0].click();
+
+      expect(emitted).toEqual(['operatingSystem', 'mac']);
+    });
+  });
 });
