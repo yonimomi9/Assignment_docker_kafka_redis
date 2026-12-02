@@ -47,6 +47,11 @@ public sealed class StationService : IStationService
             .ToList();
     }
 
+    /// <summary>
+    /// A release means "exactly this long from now". Every existing station is released until now + hours:
+    /// a Blocked station becomes Released, and a station that is already Released (running or run out) gets a new
+    /// end time, which can be later or earlier than the old one. Only unknown ids are skipped.
+    /// </summary>
     public async Task<ReleaseStationsResponse> ReleaseAsync(ReleaseStationsRequest request, CancellationToken ct = default)
     {
         var ids = (request.Ids ?? []).Distinct().ToList();
@@ -58,16 +63,15 @@ public sealed class StationService : IStationService
 
         foreach (var id in ids)
         {
-            // Unknown id, or a station that is still released: skip it.
-            // A release that has already run out is the same as Blocked (expiry is lazy), so it can be released again.
-            if (byId.TryGetValue(id, out var station) && (station.Status == StationStatus.Blocked || station.IsReleaseExpired(now)))
+            if (byId.TryGetValue(id, out var station))
             {
+                // Station.Release sets the new end time whatever the station was before (Blocked or Released).
                 station.Release(request.Hours, now);
                 released.Add(station);
             }
             else
             {
-                skipped.Add(id);
+                skipped.Add(id); // unknown id: not an error
             }
         }
 

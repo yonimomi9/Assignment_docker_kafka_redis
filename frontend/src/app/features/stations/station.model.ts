@@ -26,3 +26,22 @@ export interface ReleaseResult {
   releasedCount: number;
   skippedIds: number[];
 }
+
+/** Auto-refresh period in seconds. 0 means Off. */
+export type RefreshSeconds = 0 | 10 | 30 | 60;
+
+/** A column the user can show or hide. The key is also the name of the Station field and of the ?sortBy= value. */
+export interface StationColumn {
+  key: StationSortBy;
+  label: string;
+}
+
+/** All the columns that can be customized, in table order. The row checkbox, chevron, "..." and Release time are not in this list. */
+export const STATION_COLUMNS: readonly StationColumn[] = [
+  { key: 'mac', label: 'Mac' },
+  { key: 'ip', label: 'IP' },
+  { key: 'switchDetails', label: 'Switch details' },
+  { key: 'operatingSystem', label: 'Operating system' },
+  { key: 'faculty', label: 'Faculty' },
+  { key: 'blockType', label: 'Block type' },
+];

@@ -135,7 +135,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "hours": 1
 }
 
-### 24. The same two again: expect 200 {"releasedCount":0,"skippedIds":[1,2]} (already Released, so skipped)
+### 24. The same two again for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]} (already Released, so they are renewed: the end time is moved to now + 1 hour)
 POST {{Dashop_Api_HostAddress}}/api/stations/release
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -145,7 +145,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "hours": 1
 }
 
-### 25. One Blocked, one unknown id: expect 200 {"releasedCount":1,"skippedIds":[9999]}; duplicate ids are counted once
+### 25. One Blocked, one unknown id: expect 200 {"releasedCount":1,"skippedIds":[9999]}; duplicate ids are counted once (only unknown ids are skipped)
 POST {{Dashop_Api_HostAddress}}/api/stations/release
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -182,9 +182,45 @@ Authorization: Bearer {{login.response.body.$.token}}
 
 {}
 
-### 29. Released stations: expect 200, stations 1, 2 and 3 with a releasedUntil in the future (about +1 hour, +1 hour, +10 hours)
+### 29. Released stations: expect 200, stations 1, 2 (about +1 hour from request 24) and 3 (about +10 hours) with a releasedUntil in the future
 GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
 Authorization: Bearer {{login.response.body.$.token}}
+
+### Renewing a release (Stage 4a). A release means "exactly this long from now". Run 31, then 32, then 33 in order (stations 1 and 2 are already Released from the requests above, which is fine).
+
+### 31. Release ids 1 and 2 for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]}
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 1
+}
+
+### 32. The same ids for 10 hours (renew): expect 200 {"releasedCount":2,"skippedIds":[]}. The end time moves from about +1 hour to about +10 hours
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 10
+}
+
+### 33. Released stations: expect stations 1 and 2 with a releasedUntil about 10 hours from now (now + 10 h, not the old end time + 10 h)
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Released&sortBy=mac
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 34. Renew shorter on purpose: ids 1 and 2 for 1 hour again: expect 200 {"releasedCount":2,"skippedIds":[]}. The end time moves back to about +1 hour
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 1
+}
 
 ### 30. Release WITHOUT a token: expect 401
 POST {{Dashop_Api_HostAddress}}/api/stations/release

@@ -5,6 +5,15 @@
   min-width: 0;
 }
 
+/* Title on the left, refresh control on the right. On narrow screens the control wraps below the title. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
 .card {
   min-width: 0;
   padding: var(--space-4);
@@ -30,6 +39,11 @@
   align-items: center;
   gap: var(--space-3);
   padding-bottom: var(--space-4);
+}
+
+/* The Customize Columns button sits at the right end of the row (as in the design). */
+.picker {
+  margin-left: auto;
 }
 
 .toolbar label {

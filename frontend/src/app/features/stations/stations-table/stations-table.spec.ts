@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Station } from '../station.model';
+import { STATION_COLUMNS, Station } from '../station.model';
 import { StationsTable } from './stations-table';
 
 function station(id: number): Station {
@@ -143,6 +143,66 @@ describe('StationsTable', () => {
       buttons[0].click();
 
       expect(emitted).toEqual(['operatingSystem', 'mac']);
+    });
+  });
+
+  describe('shown columns', () => {
+    function renderColumns(keys: string[], showReleaseTime = false, stations: Station[] = [station(1)]) {
+      const fixture = TestBed.createComponent(StationsTable);
+      fixture.componentRef.setInput('stations', stations);
+      fixture.componentRef.setInput('columns', STATION_COLUMNS.filter((c) => keys.includes(c.key)));
+      fixture.componentRef.setInput('showReleaseTime', showReleaseTime);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('shows all six columns by default', () => {
+      const el = render();
+      expect(el.querySelectorAll('thead th button.sort').length).toBe(6);
+      expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(9); // check, chevron, 6, ...
+    });
+
+    it('a hidden column disappears from the header and from every cell', () => {
+      const el = renderColumns(['mac', 'ip', 'switchDetails', 'operatingSystem', 'blockType'], false, [station(1), station(2)]);
+
+      const labels = [...el.querySelectorAll('thead th button.sort')].map((b) => b.textContent?.trim());
+      expect(labels).toEqual(['Mac', 'IP', 'Switch details', 'Operating system', 'Block type']);
+      expect(el.textContent).not.toContain('New Device'); // the Faculty cells
+      expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(8);
+    });
+
+    it('cells match the header order', () => {
+      const el = renderColumns(['blockType', 'mac']);
+      const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim());
+      expect(cells.filter(Boolean)).toEqual(['AA:BB:CC:DD:EE:01', 'acl', '…']); // mac before block type (table order)
+    });
+
+    it('the row checkbox, the chevron and the ... button always stay', () => {
+      const el = renderColumns(['ip']);
+      expect(el.querySelector('thead input')).not.toBeNull();
+      expect(el.querySelector('tbody td.check input')).not.toBeNull();
+      expect(el.querySelector('tbody button.chev')).not.toBeNull();
+      expect(el.querySelector('tbody button.dots')).not.toBeNull();
+    });
+
+    it('the Release time column is not part of the setting and stays', () => {
+      const el = renderColumns(['ip'], true);
+      expect(el.textContent).toContain('Release time');
+      expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(2 + 1 + 1 + 1); // check, chevron, ip, release, ...
+    });
+
+    it('the empty-list row spans exactly the shown columns', () => {
+      const withAll = renderColumns(['mac', 'ip', 'switchDetails', 'operatingSystem', 'faculty', 'blockType'], false, []);
+      expect(withAll.querySelector('td.empty')!.getAttribute('colspan')).toBe('9');
+
+      TestBed.resetTestingModule();
+      const withTwo = renderColumns(['mac', 'ip'], true, []);
+      expect(withTwo.querySelector('td.empty')!.getAttribute('colspan')).toBe('6'); // check, chevron, ... (3 fixed) + 2 columns + release time
+    });
+
+    it('Hebrew switch details keep dir=auto', () => {
+      const el = renderColumns(['switchDetails']);
+      expect(el.querySelector('tbody td[dir=auto]')).not.toBeNull();
     });
   });
 });

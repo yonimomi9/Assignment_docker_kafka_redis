@@ -9,7 +9,8 @@
 
 table {
   width: 100%;
-  min-width: 720px;
+  /* The three fixed columns (checkbox, chevron, ...) plus about 90px per data column. Fewer columns need less width. */
+  min-width: calc(120px + var(--cols, 6) * 90px);
   border-collapse: collapse;
   font-size: var(--font-size-xs);
   line-height: var(--line-height-xs);

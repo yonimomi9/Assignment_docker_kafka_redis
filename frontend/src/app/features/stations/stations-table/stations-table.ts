@@ -1,10 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
-import { SortDirection, Station, StationSortBy } from '../station.model';
-
-interface SortColumn {
-  key: StationSortBy;
-  label: string;
-}
+import { STATION_COLUMNS, SortDirection, Station, StationColumn, StationSortBy } from '../station.model';
 
 /** Display only. The list and the ticked rows come from the page (the store), and clicks go back as events. */
 @Component({
@@ -27,14 +22,14 @@ export class StationsTable {
   /** Emits the column whose header was clicked. The page decides what to do with it. */
   readonly sortChange = output<StationSortBy>();
 
-  protected readonly columns: SortColumn[] = [
-    { key: 'mac', label: 'Mac' },
-    { key: 'ip', label: 'IP' },
-    { key: 'switchDetails', label: 'Switch details' },
-    { key: 'operatingSystem', label: 'Operating system' },
-    { key: 'faculty', label: 'Faculty' },
-    { key: 'blockType', label: 'Block type' },
-  ];
+  /** The columns to show (Mac ... Block type), in table order. The page decides which ones. */
+  readonly columns = input<readonly StationColumn[]>(STATION_COLUMNS);
+
+  /** How many data columns are drawn (shown columns, plus Release time). The CSS uses it for the smallest table width. */
+  protected readonly dataColumnCount = computed(() => this.columns().length + (this.showReleaseTime() ? 1 : 0));
+
+  /** Row checkbox + chevron + the shown columns + (Release time) + "..." : used for the empty-list row. */
+  protected readonly columnCount = computed(() => this.columns().length + 3 + (this.showReleaseTime() ? 1 : 0));
 
   protected readonly allSelected = computed(
     () => this.stations().length > 0 && this.stations().every((s) => this.selectedIds().has(s.id)),

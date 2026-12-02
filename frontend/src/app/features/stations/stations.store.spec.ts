@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ReleaseHours, ReleaseResult, SortDirection, Station, StationSortBy } from './station.model';
 import { StationsService } from './stations.service';
@@ -366,6 +366,348 @@ describe('StationsStore', () => {
 
       expect(store.releaseError()).toBeNull();
       expect(store.releasing()).toBe(true);
+    });
+  });
+
+  describe('refresh and auto refresh (fake timers)', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const other = { ...sample, id: 2 };
+
+    /** A store whose list calls are recorded. By default each call answers at once with one station. */
+    function setup(answer: () => Observable<Station[]> = () => of([sample])) {
+      const calls: unknown[][] = [];
+      const store = create((...args) => {
+        calls.push(args);
+        return answer();
+      });
+      return { store, calls };
+    }
+
+    /** A store where every list call stays open until the test answers it. */
+    function setupManual() {
+      const answers: Subject<Station[]>[] = [];
+      const ctx = setup(() => {
+        const answer = new Subject<Station[]>();
+        answers.push(answer);
+        return answer;
+      });
+      return { ...ctx, answers };
+    }
+
+    it('is every 10 seconds by default', () => {
+      expect(setup().store.refreshSeconds()).toBe(10);
+    });
+
+    it('does not run before the first load', () => {
+      const { calls } = setup();
+      vi.advanceTimersByTime(60000);
+      expect(calls.length).toBe(0);
+    });
+
+    it('refreshes every 10 seconds after the first load', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+      expect(calls.length).toBe(1);
+
+      vi.advanceTimersByTime(9999);
+      expect(calls.length).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(10000);
+      expect(calls.length).toBe(3);
+    });
+
+    it('a refresh asks for the same status, search and sort', () => {
+      const { store, calls } = setup();
+      store.load('Released', 'abc');
+      store.sort('ip');
+
+      vi.advanceTimersByTime(10000);
+
+      expect(calls[calls.length - 1]).toEqual(['Released', 'abc', 'ip', 'asc']);
+    });
+
+    it('a tick is skipped while a request is still running (no overlapping requests)', () => {
+      const { store, calls, answers } = setupManual();
+      store.load('Blocked'); // stays open
+
+      vi.advanceTimersByTime(30000); // three ticks
+      expect(calls.length).toBe(1);
+
+      answers[0].next([sample]);
+      vi.advanceTimersByTime(10000); // the next tick (t = 40 s)
+      expect(calls.length).toBe(2);
+    });
+
+    it('the Refresh button does nothing while a request is running', () => {
+      const { store, calls } = setupManual();
+      store.load('Blocked');
+
+      store.refresh();
+
+      expect(calls.length).toBe(1);
+    });
+
+    it('a manual refresh loads now and the period starts again from zero', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+
+      vi.advanceTimersByTime(8000);
+      store.refresh();
+      expect(calls.length).toBe(2); // now, not at 10 s
+
+      vi.advanceTimersByTime(9999); // 18 s after the start, only 9.999 s after the manual refresh
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(3);
+    });
+
+    it('Off stops the timer, and a new period starts from zero when it is turned on again', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+
+      store.setRefreshSeconds(0);
+      vi.advanceTimersByTime(120000);
+      expect(calls.length).toBe(1);
+
+      store.setRefreshSeconds(30);
+      vi.advanceTimersByTime(29999);
+      expect(calls.length).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(2);
+    });
+
+    it('changing the period restarts it from zero', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+      vi.advanceTimersByTime(9000);
+
+      store.setRefreshSeconds(60);
+      vi.advanceTimersByTime(59999);
+      expect(calls.length).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(2);
+    });
+
+    it('a search or a sort also starts the period again', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+      vi.advanceTimersByTime(9000);
+
+      store.load('Blocked', 'abc');
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(9999);
+      expect(calls.length).toBe(2);
+      vi.advanceTimersByTime(1);
+      expect(calls.length).toBe(3);
+    });
+
+    it('no timer is left running after the page is destroyed', () => {
+      const { store, calls } = setup();
+      store.load('Blocked');
+      expect(calls.length).toBe(1);
+
+      TestBed.resetTestingModule(); // destroys the injector, like leaving the page does
+      vi.advanceTimersByTime(300000);
+
+      expect(calls.length).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('a refresh is silent: the old rows stay, the first-load state does not come back', () => {
+      const { store, answers } = setupManual();
+      store.load('Blocked');
+      answers[0].next([sample]);
+      expect(store.loaded()).toBe(true);
+
+      vi.advanceTimersByTime(10000); // the refresh is running
+      expect(store.loading()).toBe(true); // only the button's spinner uses this
+      expect(store.loaded()).toBe(true);
+      expect(store.stations()).toEqual([sample]); // still on screen
+      expect(store.error()).toBeNull();
+
+      answers[1].next([other]);
+      expect(store.stations()).toEqual([other]);
+      expect(store.loading()).toBe(false);
+    });
+
+    it('a failed refresh keeps the old rows, shows a small message and tries again at the next tick', () => {
+      const { store, answers } = setupManual();
+      store.load('Blocked');
+      answers[0].next([sample]);
+
+      vi.advanceTimersByTime(10000);
+      answers[1].error(new Error('server down'));
+
+      expect(store.stations()).toEqual([sample]); // kept
+      expect(store.error()).toBeNull(); // not the blocking error
+      expect(store.refreshError()).toBe('Could not refresh the list. Trying again soon.');
+      expect(store.loading()).toBe(false);
+
+      vi.advanceTimersByTime(10000); // the next tick tries again
+      expect(answers.length).toBe(3);
+      answers[2].next([other]);
+
+      expect(store.refreshError()).toBeNull();
+      expect(store.stations()).toEqual([other]);
+    });
+
+    it('the failed-refresh message does not promise a retry when auto refresh is off', () => {
+      const { store, answers } = setupManual();
+      store.load('Blocked');
+      answers[0].next([sample]);
+      store.setRefreshSeconds(0);
+
+      store.refresh();
+      answers[1].error(new Error('server down'));
+
+      expect(store.refreshError()).toBe('Could not refresh the list.');
+    });
+
+    it('a failed first load is still the blocking error, and a later refresh can recover', () => {
+      const { store, answers } = setupManual();
+      store.load('Blocked');
+      answers[0].error(new Error('boom'));
+      expect(store.error()).toBe('Could not load stations.');
+      expect(store.loaded()).toBe(true);
+
+      vi.advanceTimersByTime(10000);
+      answers[1].next([sample]);
+
+      expect(store.error()).toBeNull();
+      expect(store.stations()).toEqual([sample]);
+    });
+
+    describe('selection while refreshing', () => {
+      const three = [1, 2, 3].map((id) => ({ ...sample, id }));
+
+      it('a refresh keeps ticked rows that still exist and drops the ones that are gone', () => {
+        const { store, answers } = setupManual();
+        store.load('Blocked');
+        answers[0].next(three);
+        store.toggle(1);
+        store.toggle(2);
+
+        store.refresh();
+        answers[1].next([three[1], three[2]]); // station 1 is gone
+
+        expect([...store.selectedIds()]).toEqual([2]);
+      });
+
+      it('the selection stays ticked while the refresh is running', () => {
+        const { store, answers } = setupManual();
+        store.load('Blocked');
+        answers[0].next(three);
+        store.toggle(3);
+
+        vi.advanceTimersByTime(10000);
+
+        expect([...store.selectedIds()]).toEqual([3]);
+        answers[1].next(three);
+        expect([...store.selectedIds()]).toEqual([3]);
+      });
+
+      it('a failed refresh keeps the selection', () => {
+        const { store, answers } = setupManual();
+        store.load('Blocked');
+        answers[0].next(three);
+        store.toggle(1);
+
+        store.refresh();
+        answers[1].error(new Error('boom'));
+
+        expect([...store.selectedIds()]).toEqual([1]);
+      });
+
+      it('a search, a sort or a tab change (a new load) clears the selection', () => {
+        const { store, answers } = setupManual();
+        store.load('Blocked');
+        answers[0].next(three);
+        store.toggle(1);
+        store.load('Blocked', 'abc');
+        expect(store.selectedCount()).toBe(0);
+
+        answers[1].next(three);
+        store.toggle(1);
+        store.sort('faculty');
+        expect(store.selectedCount()).toBe(0);
+      });
+    });
+  });
+
+  describe('hiding the sorted column', () => {
+    type Call = { sortBy?: StationSortBy; sortDir?: SortDirection };
+
+    function setup() {
+      const calls: Call[] = [];
+      const store = create((_status, _search, sortBy, sortDir) => {
+        calls.push({ sortBy, sortDir });
+        return new Subject<Station[]>();
+      });
+      store.load('Blocked');
+      return { store, calls };
+    }
+    const without = (...hidden: StationSortBy[]) =>
+      new Set<StationSortBy>(['mac', 'ip', 'switchDetails', 'operatingSystem', 'faculty', 'blockType'].filter((k) => !hidden.includes(k as StationSortBy)) as StationSortBy[]);
+
+    it('goes back to Mac ascending and loads again when the sorted column is hidden', () => {
+      const { store, calls } = setup();
+      store.sort('ip');
+      store.sort('ip'); // IP descending
+      expect(calls.length).toBe(3);
+
+      store.resetSortIfHidden(without('ip'));
+
+      expect(store.sortBy()).toBe('mac');
+      expect(store.sortDir()).toBe('asc');
+      expect(calls.length).toBe(4);
+      expect(calls[3]).toEqual({ sortBy: 'mac', sortDir: 'asc' });
+    });
+
+    it('does nothing when the sorted column is still shown', () => {
+      const { store, calls } = setup();
+      store.sort('ip');
+
+      store.resetSortIfHidden(without('faculty'));
+
+      expect(store.sortBy()).toBe('ip');
+      expect(calls.length).toBe(2); // no extra request
+    });
+
+    it('does nothing when the sort is already the default, even if Mac is hidden', () => {
+      const { store, calls } = setup();
+
+      store.resetSortIfHidden(without('mac'));
+
+      expect(store.sortBy()).toBe('mac');
+      expect(store.sortDir()).toBe('asc');
+      expect(calls.length).toBe(1);
+    });
+
+    it('Mac descending with Mac hidden goes back to Mac ascending', () => {
+      const { store, calls } = setup();
+      store.sort('mac'); // Mac descending
+
+      store.resetSortIfHidden(without('mac'));
+
+      expect(store.sortDir()).toBe('asc');
+      expect(calls[calls.length - 1]).toEqual({ sortBy: 'mac', sortDir: 'asc' });
+    });
+
+    it('clears the selection like any other sort change', () => {
+      const answer = new Subject<Station[]>();
+      const store = create(() => answer);
+      store.load('Blocked');
+      answer.next([sample]);
+      store.sort('ip');
+      answer.next([sample]);
+      store.toggle(1);
+
+      store.resetSortIfHidden(without('ip'));
+
+      expect(store.selectedCount()).toBe(0);
     });
   });
 });

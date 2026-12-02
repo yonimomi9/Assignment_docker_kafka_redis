@@ -59,8 +59,8 @@ public class StationsController : ControllerBase
     }
 
     /// <summary>
-    /// Releases Blocked stations for 1 or 10 hours. Body: { ids, hours }. Invalid input gives a 400.
-    /// Stations that are not Blocked, or do not exist, are skipped and listed in the answer.
+    /// Releases stations for 1 or 10 hours, counted from now. Body: { ids, hours }. Invalid input gives a 400.
+    /// A station that is already Released is renewed (new end time). Unknown ids are skipped and listed in the answer.
     /// </summary>
     [HttpPost("release")]
     public async Task<ActionResult<ReleaseStationsResponse>> Release([FromBody] ReleaseStationsRequest request, CancellationToken ct) =>

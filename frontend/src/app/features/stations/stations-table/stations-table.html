@@ -1,5 +1,5 @@
 <div class="scroll">
-  <table>
+  <table [style.--cols]="dataColumnCount()">
     <thead>
       <tr>
         <th class="check">
@@ -12,7 +12,7 @@
           />
         </th>
         <th class="chevron"></th>
-        @for (c of columns; track c.key) {
+        @for (c of columns(); track c.key) {
           <th [attr.aria-sort]="ariaSort(c.key)">
             <button type="button" class="sort" [class.active]="sortBy() === c.key" (click)="sortChange.emit(c.key)">
               {{ c.label }}
@@ -40,12 +40,9 @@
             />
           </td>
           <td class="chevron"><button type="button" class="chev" aria-label="Expand row"></button></td>
-          <td>{{ s.mac }}</td>
-          <td>{{ s.ip }}</td>
-          <td dir="auto">{{ s.switchDetails }}</td>
-          <td>{{ s.operatingSystem }}</td>
-          <td>{{ s.faculty }}</td>
-          <td>{{ s.blockType }}</td>
+          @for (c of columns(); track c.key) {
+            <td [attr.dir]="c.key === 'switchDetails' ? 'auto' : null">{{ s[c.key] }}</td>
+          }
           @if (showReleaseTime()) {
             <td><span class="pill">{{ remaining(s.releasedUntil) }}</span></td>
           }
@@ -53,7 +50,7 @@
         </tr>
       } @empty {
         <tr>
-          <td class="empty" colspan="10">No stations to show.</td>
+          <td class="empty" [attr.colspan]="columnCount()">No stations to show.</td>
         </tr>
       }
     </tbody>

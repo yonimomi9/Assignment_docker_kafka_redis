@@ -238,17 +238,52 @@ public class StationServiceTests
     }
 
     [Fact]
-    public async Task Release_skips_stations_that_are_already_released_and_does_not_change_them()
+    public async Task Release_renews_a_running_release_with_a_new_end_time_counted_from_now()
     {
-        var running = Released(2, Now.AddMinutes(-10), hours: 1);
+        var running = Released(2, Now.AddMinutes(-10), hours: 1); // would end in 50 minutes
         var (service, repo) = Create(Blocked(1), running);
 
         var result = await service.ReleaseAsync(Release(10, 1, 2));
 
+        Assert.Equal(2, result.ReleasedCount);
+        Assert.Empty(result.SkippedIds);
+        Assert.Equal([1, 2], repo.Saved.Select(s => s.Id));
+        Assert.Equal(StationStatus.Released, running.Status);
+        Assert.Equal(Now.AddHours(10), running.ReleasedUntil); // now + 10 hours, not the old end time + 10
+    }
+
+    [Fact]
+    public async Task Release_renews_from_1_hour_to_10_hours()
+    {
+        var (service, repo) = Create(Released(1, Now, hours: 1));
+
+        var result = await service.ReleaseAsync(Release(10, 1));
+
         Assert.Equal(1, result.ReleasedCount);
-        Assert.Equal([2], result.SkippedIds);
-        Assert.Equal([1], repo.Saved.Select(s => s.Id));
-        Assert.Equal(Now.AddMinutes(50), running.ReleasedUntil); // still the old end time
+        Assert.Equal(Now.AddHours(10), repo.Saved.Single().ReleasedUntil);
+    }
+
+    [Fact]
+    public async Task Release_renews_from_10_hours_to_1_hour_and_the_release_becomes_shorter_on_purpose()
+    {
+        var (service, repo) = Create(Released(1, Now, hours: 10));
+
+        var result = await service.ReleaseAsync(Release(1, 1));
+
+        Assert.Equal(1, result.ReleasedCount);
+        Assert.Equal(Now.AddHours(1), repo.Saved.Single().ReleasedUntil); // earlier than the old end time (now + 10 h)
+    }
+
+    [Fact]
+    public async Task Release_renews_in_one_repository_call_for_a_mix_of_blocked_and_released_stations()
+    {
+        var (service, repo) = Create(Blocked(1), Released(2, Now, hours: 10), Released(3, Now.AddHours(-3), hours: 1));
+
+        var result = await service.ReleaseAsync(Release(1, 1, 2, 3));
+
+        Assert.Equal(3, result.ReleasedCount);
+        Assert.Equal(1, repo.UpdateCalls);
+        Assert.All(repo.Saved, s => Assert.Equal(Now.AddHours(1), s.ReleasedUntil));
     }
 
     [Fact]
@@ -275,26 +310,38 @@ public class StationServiceTests
     }
 
     [Fact]
-    public async Task Release_does_not_save_when_nothing_was_released()
+    public async Task Release_does_not_save_when_every_id_is_unknown()
     {
-        var (service, repo) = Create(Released(1, Now.AddMinutes(-5), hours: 1));
+        var (service, repo) = Create(Blocked(1), Released(2, Now, hours: 1));
 
-        var result = await service.ReleaseAsync(Release(1, 1, 999));
+        var result = await service.ReleaseAsync(Release(1, 998, 999));
 
         Assert.Equal(0, result.ReleasedCount);
-        Assert.Equal([1, 999], result.SkippedIds);
+        Assert.Equal([998, 999], result.SkippedIds);
         Assert.Equal(0, repo.UpdateCalls);
+        Assert.Empty(repo.Saved);
     }
 
     [Fact]
-    public async Task Release_can_release_again_a_station_whose_release_has_run_out()
+    public async Task Release_treats_a_release_that_has_run_out_like_any_other_station()
     {
         var (service, repo) = Create(Released(1, Now.AddHours(-3), hours: 1));
 
         var result = await service.ReleaseAsync(Release(10, 1));
 
         Assert.Equal(1, result.ReleasedCount);
+        Assert.Empty(result.SkippedIds);
         Assert.Equal(Now.AddHours(10), repo.Saved.Single().ReleasedUntil);
+    }
+
+    [Fact]
+    public async Task Release_uses_the_injected_clock_for_the_new_end_time()
+    {
+        var (service, repo) = Create(Released(1, Now, hours: 1));
+
+        await service.ReleaseAsync(Release(10, 1));
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 22, 0, 0, TimeSpan.Zero), repo.Saved.Single().ReleasedUntil); // Now + 10 h
     }
 
     [Fact]

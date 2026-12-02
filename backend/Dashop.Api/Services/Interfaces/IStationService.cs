@@ -16,8 +16,9 @@ public interface IStationService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Releases the given stations for the given hours. Only Blocked stations are released (a Released station
-    /// whose time already ran out counts as Blocked). Others and unknown ids are skipped, not an error.
+    /// Releases the given stations for the given hours. A release means "exactly this long from now":
+    /// every existing station gets the end time now + hours. That also renews a station that is already Released,
+    /// and the new end time replaces the old one even if it is earlier. Only unknown ids are skipped (not an error).
     /// </summary>
     Task<ReleaseStationsResponse> ReleaseAsync(ReleaseStationsRequest request, CancellationToken ct = default);
 }
