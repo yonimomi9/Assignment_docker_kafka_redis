@@ -1,0 +1,16 @@
+<div class="bar">
+  <span class="label">Release stations for</span>
+
+  <div class="buttons">
+    <button type="button" class="release" [disabled]="disabled()" (click)="release.emit(10)">10 Hours</button>
+    <button type="button" class="release" [disabled]="disabled()" (click)="release.emit(1)">1 hour</button>
+  </div>
+
+  <span class="count">{{ selectedCount() }} selected</span>
+
+  @if (error()) {
+    <span class="message error" role="alert">{{ error() }}</span>
+  } @else if (message()) {
+    <span class="message" role="status">{{ message() }}</span>
+  }
+</div>

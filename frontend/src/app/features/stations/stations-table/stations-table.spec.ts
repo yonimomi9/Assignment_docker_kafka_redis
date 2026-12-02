@@ -35,20 +35,66 @@ describe('StationsTable', () => {
     expect(render(true).textContent).toContain('Release time');
   });
 
-  it('select-all ticks every row, and a second click clears them', () => {
-    const fixture = TestBed.createComponent(StationsTable);
-    fixture.componentRef.setInput('stations', [station(1), station(2)]);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const all = el.querySelector<HTMLInputElement>('thead input')!;
+  describe('selection (state comes from the page, clicks go back as events)', () => {
+    function renderWith(selected: number[]) {
+      const fixture = TestBed.createComponent(StationsTable);
+      fixture.componentRef.setInput('stations', [station(1), station(2)]);
+      fixture.componentRef.setInput('selectedIds', new Set(selected));
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      return {
+        fixture,
+        header: el.querySelector<HTMLInputElement>('thead input')!,
+        rows: [...el.querySelectorAll<HTMLInputElement>('tbody input')],
+      };
+    }
 
-    all.click();
-    fixture.detectChanges();
-    expect([...el.querySelectorAll<HTMLInputElement>('tbody input')].every((i) => i.checked)).toBe(true);
+    it('nothing ticked: no box is checked and the header is not indeterminate', () => {
+      const { header, rows } = renderWith([]);
+      expect(rows.some((r) => r.checked)).toBe(false);
+      expect(header.checked).toBe(false);
+      expect(header.indeterminate).toBe(false);
+    });
 
-    all.click();
-    fixture.detectChanges();
-    expect([...el.querySelectorAll<HTMLInputElement>('tbody input')].some((i) => i.checked)).toBe(false);
+    it('some ticked: only those rows are checked and the header is indeterminate', () => {
+      const { header, rows } = renderWith([2]);
+      expect(rows.map((r) => r.checked)).toEqual([false, true]);
+      expect(header.checked).toBe(false);
+      expect(header.indeterminate).toBe(true);
+    });
+
+    it('all ticked: the header is checked, not indeterminate', () => {
+      const { header, rows } = renderWith([1, 2]);
+      expect(rows.every((r) => r.checked)).toBe(true);
+      expect(header.checked).toBe(true);
+      expect(header.indeterminate).toBe(false);
+    });
+
+    it('ids that are not shown do not count for the header', () => {
+      const { header } = renderWith([99]);
+      expect(header.checked).toBe(false);
+      expect(header.indeterminate).toBe(false);
+    });
+
+    it('a row checkbox emits its station id', () => {
+      const { fixture, rows } = renderWith([]);
+      const emitted: number[] = [];
+      fixture.componentInstance.rowToggled.subscribe((id) => emitted.push(id));
+
+      rows[1].click();
+
+      expect(emitted).toEqual([2]);
+    });
+
+    it('the header checkbox emits allToggled', () => {
+      const { fixture, header } = renderWith([]);
+      let count = 0;
+      fixture.componentInstance.allToggled.subscribe(() => count++);
+
+      header.click();
+
+      expect(count).toBe(1);
+    });
   });
 
   describe('sortable headers', () => {

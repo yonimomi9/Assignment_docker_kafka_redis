@@ -5,13 +5,14 @@ import { ActivatedRoute } from '@angular/router';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { StationStatus } from './station.model';
+import { ReleaseBar } from './release-bar/release-bar';
 import { StationsTable } from './stations-table/stations-table';
 import { StationsStore } from './stations.store';
 import { TabItem, Tabs } from './tabs/tabs';
 
 @Component({
   selector: 'app-stations-page',
-  imports: [ReactiveFormsModule, PageHeader, Tabs, StationsTable],
+  imports: [ReactiveFormsModule, PageHeader, Tabs, StationsTable, ReleaseBar],
   templateUrl: './stations.page.html',
   styleUrl: './stations.page.css',
   providers: [StationsStore],

@@ -8,7 +8,7 @@
             aria-label="Select all stations"
             [checked]="allSelected()"
             [indeterminate]="someSelected()"
-            (change)="toggleAll()"
+            (change)="allToggled.emit()"
           />
         </th>
         <th class="chevron"></th>
@@ -36,7 +36,7 @@
               type="checkbox"
               [attr.aria-label]="'Select ' + s.mac"
               [checked]="isSelected(s.id)"
-              (change)="toggle(s.id)"
+              (change)="rowToggled.emit(s.id)"
             />
           </td>
           <td class="chevron"><button type="button" class="chev" aria-label="Expand row"></button></td>

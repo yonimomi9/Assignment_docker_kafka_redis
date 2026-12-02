@@ -26,6 +26,20 @@
       [sortBy]="store.sortBy()"
       [sortDir]="store.sortDir()"
       (sortChange)="store.sort($event)"
+      [selectedIds]="store.selectedIds()"
+      (rowToggled)="store.toggle($event)"
+      (allToggled)="store.toggleAll()"
+    />
+  }
+
+  <!-- Only on the Blocked tab. Stage 4 decides what the Released tab gets. -->
+  @if (status === 'Blocked') {
+    <app-release-bar
+      [selectedCount]="store.selectedCount()"
+      [busy]="store.releasing()"
+      [message]="store.releaseMessage()"
+      [error]="store.releaseError()"
+      (release)="store.release($event)"
     />
   }
 </section>

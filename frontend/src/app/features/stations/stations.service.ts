@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SortDirection, Station, StationSortBy, StationStatus } from './station.model';
+import { ReleaseHours, ReleaseResult, SortDirection, Station, StationSortBy, StationStatus } from './station.model';
 
 /** HTTP only. The auth interceptor adds the token to these calls. */
 @Injectable({ providedIn: 'root' })
@@ -30,5 +30,10 @@ export class StationsService {
       }
     }
     return this.http.get<Station[]>('/api/stations', { params });
+  }
+
+  /** Releases the given stations for 1 or 10 hours. The API skips stations that are not Blocked. */
+  releaseStations(ids: number[], hours: ReleaseHours): Observable<ReleaseResult> {
+    return this.http.post<ReleaseResult>('/api/stations/release', { ids, hours });
   }
 }

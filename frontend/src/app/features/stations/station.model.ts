@@ -17,3 +17,12 @@ export interface Station {
 export type StationSortBy = 'mac' | 'ip' | 'switchDetails' | 'operatingSystem' | 'faculty' | 'blockType';
 
 export type SortDirection = 'asc' | 'desc';
+
+/** The two durations of the design: "10 Hours" and "1 hour". */
+export type ReleaseHours = 1 | 10;
+
+/** Answer of POST /api/stations/release. */
+export interface ReleaseResult {
+  releasedCount: number;
+  skippedIds: number[];
+}

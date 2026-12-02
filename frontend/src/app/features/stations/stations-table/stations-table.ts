@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { SortDirection, Station, StationSortBy } from '../station.model';
 
 interface SortColumn {
@@ -6,7 +6,7 @@ interface SortColumn {
   label: string;
 }
 
-/** Display only: gets the list from the page. Ticked rows are kept here for now. */
+/** Display only. The list and the ticked rows come from the page (the store), and clicks go back as events. */
 @Component({
   selector: 'app-stations-table',
   templateUrl: './stations-table.html',
@@ -15,6 +15,12 @@ interface SortColumn {
 export class StationsTable {
   readonly stations = input.required<Station[]>();
   readonly showReleaseTime = input(false);
+  /** Ids of the ticked rows. The store owns them. */
+  readonly selectedIds = input<ReadonlySet<number>>(new Set());
+  /** A row checkbox was clicked. */
+  readonly rowToggled = output<number>();
+  /** The header checkbox was clicked. */
+  readonly allToggled = output<void>();
   /** The sorted column and direction, shown in the header. The page owns them. */
   readonly sortBy = input<StationSortBy>('mac');
   readonly sortDir = input<SortDirection>('asc');
@@ -30,12 +36,13 @@ export class StationsTable {
     { key: 'blockType', label: 'Block type' },
   ];
 
-  private readonly selected = signal<ReadonlySet<number>>(new Set());
-
   protected readonly allSelected = computed(
-    () => this.stations().length > 0 && this.stations().every((s) => this.selected().has(s.id)),
+    () => this.stations().length > 0 && this.stations().every((s) => this.selectedIds().has(s.id)),
   );
-  protected readonly someSelected = computed(() => this.selected().size > 0 && !this.allSelected());
+  /** The header checkbox shows a dash when some, but not all, shown rows are ticked. */
+  protected readonly someSelected = computed(
+    () => !this.allSelected() && this.stations().some((s) => this.selectedIds().has(s.id)),
+  );
 
   protected ariaSort(column: StationSortBy): 'ascending' | 'descending' | 'none' {
     if (column !== this.sortBy()) {
@@ -45,19 +52,7 @@ export class StationsTable {
   }
 
   protected isSelected(id: number): boolean {
-    return this.selected().has(id);
-  }
-
-  protected toggle(id: number): void {
-    const next = new Set(this.selected());
-    if (!next.delete(id)) {
-      next.add(id);
-    }
-    this.selected.set(next);
-  }
-
-  protected toggleAll(): void {
-    this.selected.set(this.allSelected() ? new Set() : new Set(this.stations().map((s) => s.id)));
+    return this.selectedIds().has(id);
   }
 
   /** Time left as HH:MM:SS, calculated when the table is drawn. The ticking countdown comes in Stage 4. */

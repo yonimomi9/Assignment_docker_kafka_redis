@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, throwError } from 'rxjs';
-import { SortDirection, Station, StationSortBy } from './station.model';
+import { vi } from 'vitest';
+import { ReleaseHours, ReleaseResult, SortDirection, Station, StationSortBy } from './station.model';
 import { StationsService } from './stations.service';
 import { StationsStore } from './stations.store';
 
@@ -17,9 +18,12 @@ const sample: Station = {
 };
 
 describe('StationsStore', () => {
-  function create(getStations: StationsService['getStations']): StationsStore {
+  function create(
+    getStations: StationsService['getStations'],
+    releaseStations: StationsService['releaseStations'] = () => new Subject<ReleaseResult>(),
+  ): StationsStore {
     TestBed.configureTestingModule({
-      providers: [StationsStore, { provide: StationsService, useValue: { getStations } }],
+      providers: [StationsStore, { provide: StationsService, useValue: { getStations, releaseStations } }],
     });
     return TestBed.inject(StationsStore);
   }
@@ -162,6 +166,206 @@ describe('StationsStore', () => {
       store.load('Blocked', 'abc');
 
       expect(calls[2]).toEqual({ status: 'Blocked', search: 'abc', sortBy: 'faculty', sortDir: 'asc' });
+    });
+  });
+
+  describe('selection and release', () => {
+    const rows = [1, 2, 3].map((id) => ({ ...sample, id }));
+
+    /** A store whose list calls answer at once with the given rows, and that records every call. */
+    function createLoaded(options: { release?: () => Subject<ReleaseResult> | ReturnType<typeof throwError> } = {}) {
+      const listCalls: unknown[][] = [];
+      const releaseCalls: { ids: number[]; hours: ReleaseHours }[] = [];
+      const lists = [rows];
+      const releaseAnswer = new Subject<ReleaseResult>();
+      const store = create(
+        (...args) => {
+          listCalls.push(args);
+          const answer = new Subject<Station[]>();
+          queueMicrotask(() => answer.next(lists[0]));
+          return answer;
+        },
+        (ids, hours) => {
+          releaseCalls.push({ ids, hours });
+          return (options.release?.() ?? releaseAnswer) as Subject<ReleaseResult>;
+        },
+      );
+      return { store, listCalls, releaseCalls, releaseAnswer, lists };
+    }
+
+    async function loaded(options: Parameters<typeof createLoaded>[0] = {}) {
+      const ctx = createLoaded(options);
+      ctx.store.load('Blocked');
+      await Promise.resolve();
+      return ctx;
+    }
+
+    it('toggle ticks and unticks one row', async () => {
+      const { store } = await loaded();
+
+      store.toggle(2);
+      expect([...store.selectedIds()]).toEqual([2]);
+      expect(store.selectedCount()).toBe(1);
+
+      store.toggle(2);
+      expect(store.selectedCount()).toBe(0);
+    });
+
+    it('toggleAll ticks every loaded row, and a second call clears them', async () => {
+      const { store } = await loaded();
+
+      store.toggleAll();
+      expect([...store.selectedIds()].sort()).toEqual([1, 2, 3]);
+
+      store.toggleAll();
+      expect(store.selectedCount()).toBe(0);
+    });
+
+    it('toggleAll ticks the rest when only some rows are ticked', async () => {
+      const { store } = await loaded();
+      store.toggle(1);
+
+      store.toggleAll();
+
+      expect(store.selectedCount()).toBe(3);
+    });
+
+    it('clearSelection unticks everything', async () => {
+      const { store } = await loaded();
+      store.toggleAll();
+
+      store.clearSelection();
+
+      expect(store.selectedCount()).toBe(0);
+    });
+
+    it('a new load (search, sort or tab) clears the selection', async () => {
+      const { store } = await loaded();
+      store.toggleAll();
+
+      store.load('Blocked', 'abc');
+      expect(store.selectedCount()).toBe(0);
+
+      store.toggle(1);
+      store.sort('ip');
+      expect(store.selectedCount()).toBe(0);
+    });
+
+    it('rows ticked while the list is loading stay only if they are still shown', async () => {
+      const answer = new Subject<Station[]>();
+      const store = create(() => answer);
+      store.load('Blocked');
+      store.toggle(1);
+      store.toggle(99);
+
+      answer.next([sample]); // only station 1 is in the new list
+
+      expect([...store.selectedIds()]).toEqual([1]);
+    });
+
+    it('release does nothing when nothing is selected', async () => {
+      const { store, releaseCalls } = await loaded();
+
+      store.release(1);
+
+      expect(releaseCalls).toEqual([]);
+      expect(store.releasing()).toBe(false);
+    });
+
+    it('release sends the selected ids and the hours, and is busy until the answer', async () => {
+      const { store, releaseCalls } = await loaded();
+      store.toggle(1);
+      store.toggle(3);
+
+      store.release(10);
+
+      expect(releaseCalls).toEqual([{ ids: [1, 3], hours: 10 }]);
+      expect(store.releasing()).toBe(true);
+    });
+
+    it('a second click while releasing is ignored', async () => {
+      const { store, releaseCalls } = await loaded();
+      store.toggle(1);
+
+      store.release(1);
+      store.release(1);
+
+      expect(releaseCalls.length).toBe(1);
+    });
+
+    it('after a release the list is loaded again, the selection is cleared and the result is shown', async () => {
+      const { store, listCalls, releaseAnswer, lists } = await loaded();
+      store.toggle(1);
+      store.toggle(2);
+      expect(listCalls.length).toBe(1);
+      lists[0] = [rows[2]]; // stations 1 and 2 are gone from the Blocked list now
+
+      store.release(1);
+      releaseAnswer.next({ releasedCount: 2, skippedIds: [] });
+      await Promise.resolve();
+
+      expect(store.releasing()).toBe(false);
+      expect(listCalls.length).toBe(2); // reloaded
+      expect(listCalls[1][0]).toBe('Blocked');
+      expect(store.selectedCount()).toBe(0);
+      expect(store.stations().map((s) => s.id)).toEqual([3]);
+      expect(store.releaseMessage()).toBe('2 released');
+    });
+
+    it('the message says how many were skipped', async () => {
+      const { store, releaseAnswer } = await loaded();
+      store.toggle(1);
+
+      store.release(1);
+      releaseAnswer.next({ releasedCount: 2, skippedIds: [5] });
+
+      expect(store.releaseMessage()).toBe('2 released, 1 skipped');
+    });
+
+    it('the message goes away after a few seconds', async () => {
+      vi.useFakeTimers();
+      try {
+        const { store, releaseAnswer } = await loaded();
+        store.toggle(1);
+        store.release(1);
+        releaseAnswer.next({ releasedCount: 1, skippedIds: [] });
+        expect(store.releaseMessage()).toBe('1 released');
+
+        vi.advanceTimersByTime(4000);
+
+        expect(store.releaseMessage()).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('on an error the selection stays, an error is shown and the list is not reloaded', async () => {
+      const { store, listCalls } = await loaded({ release: () => throwError(() => new Error('boom')) });
+      store.toggle(1);
+      store.toggle(2);
+
+      store.release(10);
+
+      expect(store.releasing()).toBe(false);
+      expect(store.releaseError()).toBe('Could not release the stations. Please try again.');
+      expect([...store.selectedIds()].sort()).toEqual([1, 2]);
+      expect(listCalls.length).toBe(1);
+      expect(store.releaseMessage()).toBeNull();
+    });
+
+    it('trying again after an error clears the old error', async () => {
+      let fail = true;
+      const answer = new Subject<ReleaseResult>();
+      const { store } = await loaded({ release: () => (fail ? throwError(() => new Error('boom')) : answer) });
+      store.toggle(1);
+      store.release(1);
+      expect(store.releaseError()).not.toBeNull();
+
+      fail = false;
+      store.release(1);
+
+      expect(store.releaseError()).toBeNull();
+      expect(store.releasing()).toBe(true);
     });
   });
 });

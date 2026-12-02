@@ -95,4 +95,16 @@ describe('StationsService', () => {
     expect(req.request.params.has('sortDir')).toBe(false);
     req.flush([]);
   });
+
+  it('releaseStations posts the ids and the hours and returns the result', () => {
+    let result: unknown;
+    service.releaseStations([1, 2, 3], 10).subscribe((r) => (result = r));
+
+    const req = http.expectOne('/api/stations/release');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ ids: [1, 2, 3], hours: 10 });
+    req.flush({ releasedCount: 2, skippedIds: [3] });
+
+    expect(result).toEqual({ releasedCount: 2, skippedIds: [3] });
+  });
 });

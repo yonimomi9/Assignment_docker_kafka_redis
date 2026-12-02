@@ -63,3 +63,7 @@
     height: var(--touch-target);
   }
 }
+
+app-release-bar {
+  margin-top: var(--space-4);
+}
