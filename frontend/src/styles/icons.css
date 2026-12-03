@@ -94,3 +94,20 @@
 .icon-admin-logs {
   --icon: url('/images/admin-sidebar-icons/logs-icon.svg');
 }
+
+/* Message board tiles (02-04). Cropped copies of the Figma tile exports: icon only, 20x20. */
+.icon-message-station {
+  --icon: url('/images/icons/message-station-icon.svg');
+}
+
+.icon-message-user {
+  --icon: url('/images/icons/message-user-icon.svg');
+}
+
+.icon-message-error {
+  --icon: url('/images/icons/message-error-icon.svg');
+}
+
+.icon-message-success {
+  --icon: url('/images/icons/message-success-icon.svg');
+}

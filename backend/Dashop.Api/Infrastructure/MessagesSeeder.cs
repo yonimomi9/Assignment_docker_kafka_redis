@@ -2,7 +2,7 @@ using Dashop.Api.Models;
 
 namespace Dashop.Api.Infrastructure;
 
-/// <summary>Creates messages.json with a few sample messages on first run. Does nothing if the file exists.</summary>
+/// <summary>Creates messages.json with the 8 sample messages from the design on first run. Does nothing if the file exists.</summary>
 public sealed class MessagesSeeder
 {
     private readonly JsonFileStore<Message> _store;
@@ -21,15 +21,24 @@ public sealed class MessagesSeeder
             return;
         }
 
-        // Only the 3 real types, a few minutes apart so the board shows different times.
+        // Same rows and order as the design board, newest first, 15 minutes apart.
+        // Ids grow with time, so the newest message has the highest id.
+        (MessageType Type, string Text)[] samples =
+        [
+            (MessageType.Segment, "Obtained 2 segments"),
+            (MessageType.Error, "Placeholder error message"),
+            (MessageType.User, "User role were obtained"),
+            (MessageType.Success, "Placeholder success message"),
+            (MessageType.Segment, "Obtained 5 segments"),
+            (MessageType.StationReleased, "1 station released"),
+            (MessageType.Segment, "A new segment was added"),
+            (MessageType.StationsBlocked, "12 blocked stations found"),
+        ];
+
         var now = _time.GetUtcNow();
-        var messages = new List<Message>
-        {
-            new(1, MessageType.User, "User dana was added", now.AddMinutes(-50)),
-            new(2, MessageType.StationReleased, "2 stations released", now.AddMinutes(-35)),
-            new(3, MessageType.StationsBlocked, "1 station blocked again (release ended)", now.AddMinutes(-20)),
-            new(4, MessageType.StationReleased, "1 station released", now.AddMinutes(-5)),
-        };
+        var messages = samples
+            .Select((s, i) => new Message(samples.Length - i, s.Type, s.Text, now.AddMinutes(-15 * i)))
+            .ToList();
 
         await _store.WriteAllAsync(messages, ct);
     }

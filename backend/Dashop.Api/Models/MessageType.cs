@@ -1,17 +1,26 @@
 namespace Dashop.Api.Models;
 
 /// <summary>
-/// The board message types that match real events in the app. Stored in messages.json as the word.
-/// The design also shows segment, error and success rows; those are placeholders with no feature (Rule 10).
+/// The board message types, stored in messages.json as the word. All messages are seeded samples:
+/// the board is read-only and no feature writes them.
 /// </summary>
 public enum MessageType
 {
-    /// <summary>Stations were released or renewed (green laptop).</summary>
+    /// <summary>Stations were released (green laptop).</summary>
     StationReleased,
 
-    /// <summary>Expired releases were put back to Blocked (orange laptop).</summary>
+    /// <summary>Blocked stations (orange laptop).</summary>
     StationsBlocked,
 
-    /// <summary>A user was added, edited or removed (blue person).</summary>
+    /// <summary>User or role news (blue person).</summary>
     User,
+
+    /// <summary>Segment news (blue-purple branch). Display only, no segments feature.</summary>
+    Segment,
+
+    /// <summary>An error notice (red). Display only.</summary>
+    Error,
+
+    /// <summary>A success notice (green). Display only.</summary>
+    Success,
 }

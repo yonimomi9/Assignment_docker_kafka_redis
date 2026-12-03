@@ -45,7 +45,7 @@ The repo may currently contain only the default templates. Stage 0 inspects what
 - Lifetimes: `TimeProvider`, `JsonFileStore<T>`, repositories, `IPasswordHasher`, `ITokenService` = Singleton. Services = Scoped.
 - `JsonFileStore<T>`: one instance per file, `SemaphoreSlim` lock, atomic write (temp file then replace).
 - Errors: one `ExceptionHandlingMiddleware` returning RFC 7807 `ProblemDetails`. Validation with Data Annotations on DTOs.
-- Shared service: `IMessageService` is used by `StationService` and `UserService` to write board messages after real actions.
+- Messages: the board is read-only and shows seeded samples. `IMessageService.WriteAsync` exists (7a) but no service calls it (Stage 7 reduced on purpose).
 - JSON is camelCase, same field names as the client models.
 - Expired releases: on every `GET /api/stations`, a Released station whose `releasedUntil` has passed is set back to Blocked and saved. No background service.
 
@@ -68,7 +68,7 @@ Rules: email and username are unique (409 otherwise). All routes except login re
 
 - `users.json`: id, username, firstName, lastName, email, passwordHash, roles[], segments[]
 - `stations.json`: id, mac, ip, switchDetails, operatingSystem, faculty, blockType, status (Blocked/Released), releasedUntil
-- `messages.json`: id, type (StationReleased/StationsBlocked/User), text, createdAt (UTC). At most the newest 200 are kept.
+- `messages.json`: id, type (StationReleased/StationsBlocked/User/Segment/Error/Success), text, createdAt (UTC). All 6 types are seeded samples (8 rows like the design); the seeder writes only when the file is missing. At most the newest 200 are kept.
 
 Files are created from sample data on first run by a seeder (each stage seeds its own file). The `faculty` column keeps the name from the design and means the block reason.
 
@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 6 are finished. Stage 7: 7a (messages backend) is done, 7b (real actions write messages) is next. Update this line when a stage is finished.
+Stages 0 to 7 are finished (Stage 7 in a reduced form: the message board is read-only and shows seeded sample messages). Stage 8 is next. Update this line when a stage is finished.
