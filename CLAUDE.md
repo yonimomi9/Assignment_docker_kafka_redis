@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 4 are finished. Stage 5: parts 5a (roles), 5b (users list logic) and 5c (GET /api/users, Admin only) are done, 5d (users store and service) and 5e (Admin layout and Users table) are done, 5f (page size and paging) is next. Update this line when a stage is finished.
+Stages 0 to 5 are finished. Stage 6 (Add, Edit, Remove users) is next. Update this line when a stage is finished.

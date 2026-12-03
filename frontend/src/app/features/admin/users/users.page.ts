@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { SortButton } from '../../../shared/ui/sort-button/sort-button';
+import { USER_PAGE_SIZES, UserPageSize } from './user.model';
 import { UsersStore } from './users.store';
 
 /** Admin settings > Users (04-admin-users.png). Lives inside the admin layout. */
@@ -19,6 +20,22 @@ export class UsersPage {
   /** Same limit as the API (100 characters). */
   protected readonly maxSearchLength = 100;
   protected readonly search = new FormControl('', { nonNullable: true });
+
+  protected readonly pageSizes = USER_PAGE_SIZES;
+
+  /** "11-20 of 23": the rows shown on this page. */
+  protected readonly range = computed(() => {
+    const first = (this.store.page() - 1) * this.store.pageSize() + 1;
+    const last = first + this.store.items().length - 1;
+    return `${first}-${last} of ${this.store.totalCount()}`;
+  });
+
+  /** Paging controls only when there is more than one page. */
+  protected readonly showPager = computed(() => this.store.totalCount() > this.store.pageSize());
+
+  protected choosePageSize(event: Event): void {
+    this.store.setPageSize(Number((event.target as HTMLSelectElement).value) as UserPageSize);
+  }
 
   protected readonly usernameSort = computed<'ascending' | 'descending' | 'none'>(() =>
     this.store.sortBy() === 'username' ? (this.store.sortDir() === 'asc' ? 'ascending' : 'descending') : 'none',

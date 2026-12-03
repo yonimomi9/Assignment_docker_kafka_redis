@@ -12,6 +12,7 @@ export type UserSortDirection = 'asc' | 'desc';
 
 /** The "Show" dropdown values the API accepts. */
 export type UserPageSize = 10 | 25 | 50 | 100;
+export const USER_PAGE_SIZES: readonly UserPageSize[] = [10, 25, 50, 100];
 
 /** What the list asks for. Every field is optional: the API uses its defaults for the missing ones. */
 export interface UsersQuery {

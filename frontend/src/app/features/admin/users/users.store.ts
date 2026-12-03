@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { UserPageSize, UserRow, UserSortBy, UserSortDirection } from './user.model';
 import { UsersService } from './users.service';
@@ -33,6 +33,8 @@ export class UsersStore {
   /** True once the first answer (or error) has arrived. */
   readonly loaded = this._loaded.asReadonly();
   readonly error = this._error.asReadonly();
+  /** Number of pages (at least 1, so "page 1 of 1" also works for an empty list). */
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this._totalCount() / this._pageSize())));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.current?.unsubscribe());
@@ -54,6 +56,15 @@ export class UsersStore {
       })
       .subscribe({
         next: (result) => {
+          // The page can be past the end, for example after the last user of the last page was removed.
+          // Then go back to the last page that has rows and load again.
+          const lastPage = Math.max(1, Math.ceil(result.totalCount / this._pageSize()));
+          if (result.items.length === 0 && this._page() > lastPage) {
+            this._page.set(lastPage);
+            this.load();
+            return;
+          }
+
           this._items.set(result.items);
           this._totalCount.set(result.totalCount);
           this._loaded.set(true);
@@ -77,6 +88,26 @@ export class UsersStore {
       this._sortBy.set(column);
       this._sortDir.set('asc');
     }
+    this.load();
+  }
+
+  /** Goes to another page (kept between 1 and the last page). */
+  setPage(page: number): void {
+    const next = Math.min(Math.max(1, page), this.pageCount());
+    if (next === this._page()) {
+      return;
+    }
+    this._page.set(next);
+    this.load();
+  }
+
+  /** A new page size changes the number of pages, so it starts again at page 1. */
+  setPageSize(size: UserPageSize): void {
+    if (size === this._pageSize()) {
+      return;
+    }
+    this._pageSize.set(size);
+    this._page.set(1);
     this.load();
   }
 

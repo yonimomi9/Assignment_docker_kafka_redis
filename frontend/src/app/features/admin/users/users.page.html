@@ -1,5 +1,12 @@
 <section class="card">
   <div class="toolbar">
+    <!-- "Show" sits first in the row, as in 05-edit-user.png and 06-remove-user.png. -->
+    <label for="user-page-size">Show</label>
+    <select id="user-page-size" class="page-size" (change)="choosePageSize($event)">
+      @for (size of pageSizes; track size) {
+        <option [value]="size" [selected]="size === store.pageSize()">{{ size }}</option>
+      }
+    </select>
     <label for="user-search">Search</label>
     <input
       id="user-search"
@@ -71,5 +78,28 @@
         </tbody>
       </table>
     </div>
+
+    <!-- No design for paging (Rule 10): kept minimal, only when there is more than one page. -->
+    @if (showPager()) {
+      <nav class="pager" aria-label="Users pages">
+        <span class="range">{{ range() }}</span>
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="store.page() <= 1 || store.loading()"
+          (click)="store.setPage(store.page() - 1)"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="store.page() >= store.pageCount() || store.loading()"
+          (click)="store.setPage(store.page() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
   }
 </section>
