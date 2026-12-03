@@ -25,6 +25,4 @@ The JWT key and seed password in `appsettings.json` are for development only (ov
 
 **Not built on purpose:** the language button, the row chevron and "..." menu, the View buttons, the stub pages; the message board shows sample data.
 
-**Tests** are kept locally only and are not part of the repository. `backend/Dashop.Api/Dashop.Api.http` has all API requests, runnable top to bottom.
-
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
