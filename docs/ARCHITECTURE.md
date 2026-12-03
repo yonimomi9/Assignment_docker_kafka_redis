@@ -26,11 +26,11 @@
 | מעטפת (כל מסך מחובר) | תפריט צד (Home, Stations, Tasks, Admin settings), סרגל עליון (תמונה, שם, תפקיד, כפתור Language, כפתור Hide board), נתיב ניווט (breadcrumb) | אין. פרטי המשתמש מגיעים בתשובת ה-login |
 | Stations – Blocked Endpoints | לשוניות, בורר רענון (Refresh: Every 10 s) וכפתור Refresh, חיפוש, Customize Columns, טבלה (בחירה, הרחבת שורה, תפריט "...", מיון לפי Mac), תחתית "Release stations for 10 Hours / 1 hour" | GET /api/stations, POST /api/stations/release |
 | Stations – Temporary released | אותה מסגרת, בתוספת עמודת Release time (ספירה לאחור). אותם כפתורי שחרור מחדשים את משך השחרור | GET /api/stations, POST /api/stations/release |
-| Admin settings – Users | תפריט משנה (Preferences, Users, Roles ועוד), חיפוש, Show 50, טבלה (Username, First name, Last name, Roles, Segments), כפתורי View, Add user, מחיקה ועריכה | GET /api/users, POST /api/users |
+| Admin settings – Users | תפריט משנה (Preferences, Users, Roles ועוד), חיפוש, Show 50, טבלה (Username, First name, Last name, Roles, Segments), כפתורי View (מוצגים בלבד), Add user, מחיקה ועריכה | GET /api/users, POST /api/users |
 | חלון Edit user | Username, First name, Last name, Email, כפתורי Close ו-Save | PUT /api/users/{id} |
 | חלון Remove user | אזהרה, "Are you sure you want to remove?", כפתורי Cancel ו-Remove | DELETE /api/users/{id} |
 | Message board (פאנל צד) | לשוניות Messages ו-Advanced, רשימת הודעות (אייקון לפי סוג, טקסט, שעה), כפתור סגירה | GET /api/messages |
-| Home, Tasks ושאר פריטי תפריט ה-Admin | לא קיימים בעיצוב. עמוד בסיסי שבנוי מרכיבים קיימים: כותרת, נתיב ניווט וכרטיס לבן עם תוכן דוגמה | אין בשלב הראשון. התוכן קבוע בלקוח ואפשר לחבר ל-API בהמשך |
+| Home, Tasks ושאר פריטי תפריט ה-Admin | לא קיימים בעיצוב, ולכן לא נבנו בכוונה. עמוד stub אחד עם כותרת והטקסט "This page is not built yet." | אין |
 
 # 3. ה-Stack
 
@@ -83,18 +83,20 @@ backend/
 │   ├── appsettings.json                 JWT, Data path, seed password
 │   ├── Controllers/                     Auth, Stations, Users, Messages
 │   ├── Services/
-│   │   ├── Interfaces/                  IAuthService, ITokenService, IStationService, IUserService, IMessageService
-│   │   └── AuthService, TokenService, StationService, UserService, MessageService
+│   │   ├── Interfaces/                  IAuthService, IStationService, IUserService, IMessageService
+│   │   └── AuthService, StationService, UserService, MessageService, IpAddressComparer, ServiceErrors
 │   ├── Repositories/
 │   │   ├── Interfaces/                  IUserRepository, IStationRepository, IMessageRepository
 │   │   └── JsonUserRepository, JsonStationRepository, JsonMessageRepository
-│   ├── Models/                          User, Station, Message, Enums
-│   ├── Dtos/                            Auth/, Stations/, Users/, Messages/
-│   ├── Infrastructure/                  JsonFileStore, PasswordHasher, Options/ (JwtOptions, DataOptions)
-│   ├── Middleware/                      ExceptionHandlingMiddleware
+│   ├── Models/                          User, Station, Message, StationStatus, MessageType, Roles
+│   ├── Dtos/                            requests, responses, list queries, AllowedRolesAttribute
+│   ├── Infrastructure/                  JsonFileStore, PasswordHasher, TokenService (+ interfaces),
+│   │                                    UsersSeeder, StationsSeeder, MessagesSeeder, Options/ (Jwt, Data, Seed)
+│   ├── Middleware/                      ExceptionHandlingMiddleware, ProblemDetailsAuthorizationHandler (403)
 │   ├── Extensions/                      ServiceCollectionExtensions
-│   └── Data/                            users.json, stations.json, messages.json
-└── Dashop.Api.Tests/                    optional (xUnit)
+│   ├── Dashop.Api.http                  כל הבקשות, להרצה מלמעלה למטה
+│   └── Data/                            users.json, stations.json, messages.json (נוצרים בהפעלה, לא ב-git)
+└── Dashop.Api.Tests/                    xUnit, נשמר מקומית בלבד ואינו חלק מה-repo
 ```
 
 ## 5.2 תפקיד כל שכבה (OOP)
@@ -102,7 +104,7 @@ backend/
 | **שכבה** | **אחריות** | **עיקרון** |
 |---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|
 | Controllers | מקבלים בקשה, מפעילים Service, מחזירים DTO וקוד סטטוס. בלי לוגיקה | אחריות יחידה |
-| Services | הלוגיקה הקטנה של כל מסך (בדיקת סיסמה, שחרור תחנה, כתיבת הודעה). תלויים רק ב-interfaces | Dependency Inversion |
+| Services | הלוגיקה של כל מסך (בדיקת סיסמה, שחרור תחנה, כללי משתמשים: ייחודיות, לא מוחקים את עצמך או את ה-Admin האחרון). שגיאה צפויה נזרקת כ-NotFoundException או ConflictException. תלויים רק ב-interfaces | Dependency Inversion |
 | Repositories | גישה לנתונים. ה-interface לא חושף שום פרט על קבצים, ולכן אפשר להחליף למימוש אחר (למשל בזיכרון לבדיקות) | הפשטה ופולימורפיזם |
 | Models | הישויות. הלוגיקה של הישות בתוכה: <span dir="ltr">Station.Release(hours, now), <span dir="ltr">Station.Block(), <span dir="ltr">Station.IsReleaseExpired(now). השדות עם setter פרטי | הכמסה |
 | Dtos | מה שעובר ברשת. הישויות לעולם לא יוצאות מה-API, וה-password hash לא נשלח | הפרדה בין חוזה ל-model |
@@ -124,17 +126,17 @@ backend/
 
 ## 5.4 API
 
-כל ה-routes דורשים token חוץ מ-login. ניהול משתמשים מותר רק למשתמש עם תפקיד Admin.
+כל ה-routes דורשים token (תקף 60 דקות) חוץ מ-login. יש שני תפקידים: Admin ו-Operator. ניהול משתמשים מותר רק ל-Admin (`[Authorize(Roles = Admin)]`), ו-Operator מקבל 403 ProblemDetails. Stations והודעות פתוחים לכל משתמש מחובר.
 
 | **Method** | **Route** | **בקשה** | **תשובה** |
 |-----------------------------------|----------------------------------|----------------------------------------------------------------|----------------------------------------------------------------|
 | POST | /api/auth/login | email, password | token ופרטי משתמש. 401 אם שגוי |
 | GET | /api/stations | status, search, sortBy, sortDir | רשימת תחנות |
 | POST | /api/stations/release | ids, hours (1 או 10) | עדכון הסטטוס ל-Released ו-releasedUntil |
-| GET | /api/users | search, sortBy, sortDir, page, pageSize | items ו-total |
-| POST | /api/users | username, firstName, lastName, email | המשתמש שנוצר |
-| PUT | /api/users/{id} | אותם שדות | המשתמש המעודכן |
-| DELETE | /api/users/{id} | | 204 |
+| GET | /api/users | search, sortBy (username בלבד), sortDir, page, pageSize (10/25/50/100) | items, totalCount, page, pageSize |
+| POST | /api/users | username, firstName, lastName, email | 201 והמשתמש שנוצר (תפקיד Operator, סיסמה התחלתית מה-appsettings) |
+| PUT | /api/users/{id} | אותם שדות, ו-roles אופציונלי (Admin/Operator) | המשתמש המעודכן. 404 אם לא קיים |
+| DELETE | /api/users/{id} | | 204. 409 אם מוחקים את עצמך או את ה-Admin האחרון |
 | GET | /api/messages | limit (1-100, ברירת מחדל 50) | רשימת הודעות, החדשה ראשונה |
 
 - **חסימה חוזרת:** בכל <span dir="ltr">GET /api/stations תחנה ששחרורה פג חוזרת ל-Blocked ונשמרת בקובץ. אין תהליך רקע.
@@ -151,27 +153,29 @@ backend/
 frontend/
 ├── proxy.conf.json                      /api -> http://localhost:5080
 └── src/
-    ├── styles.css  styles/              tokens.css, base.css
-    ├── assets/
+├── public/images/                       לוגו, איור ה-login, אייקונים (SVG)
+└── src/
+    ├── styles.css  styles/              tokens, base, breakpoints, icons (mask), scrollbar (.scroll-blue)
     └── app/
         ├── app.config.ts  app.routes.ts
-        ├── core/auth/                   auth.service, token-storage.service, auth.interceptor, auth.guard, admin.guard
-        ├── layout/                      shell/, sidebar/, topbar/
+        ├── core/auth/                   auth.service, token-storage.service, auth.interceptor, auth.guard, admin.guard, roles
+        ├── layout/                      shell/, sidebar/, topbar/,
+        │                                message-board/ (message-board, message-board.store, messages.service, message.model)
         ├── features/
-        │   ├── login/                   login.page
-        │   ├── stations/                stations.page, stations.service, stations.store, station.model,
-        │   │                            components/ (stations-table, refresh-control, column-picker, release-bar, row-menu)
-        │   ├── admin/                   admin.page, users/ (users.page, users.service, user-form.dialog, user.model), sections/
-        │   (לוח ההודעות נמצא ב-layout/message-board: message-board, message-board.store, messages.service, message.model)
-        │   ├── home/  tasks/            basic pages
-        └── shared/                      ui/ (dialog, confirm-dialog, tabs, search-input, page-header, card), pipes/countdown.pipe
+        │   ├── login/                   login.page, login.store
+        │   ├── stations/                stations.page, stations.store, stations.service, station.model, station-columns.store,
+        │   │                            stations-table/, tabs/, refresh-control/, column-picker/, release-bar/
+        │   ├── admin/                   admin-layout/ (כותרת ותפריט משנה),
+        │   │                            users/ (users.page, users.store, users.service, user.model, user-form-dialog/, remove-user-dialog/)
+        │   └── stub/                    stub.page: Home, Tasks ושאר פריטי ה-Admin ("This page is not built yet.")
+        └── shared/                      ui/ (page-header, sort-button), pipes/countdown.pipe, clock/second-clock
 ```
 
 ## 6.2 שכבות ומצב
 
 - **זרימה:** Component מציג, Store מחזיק את מצב המסך (signals), Service מבצע קריאות HTTP, והשרת מחזיר נתונים. רכיב לא מבצע HTTP בעצמו.
 
-- **DI:** הכול ב-<span dir="ltr">inject() ו-<span dir="ltr">providedIn: 'root' לשירותים משותפים (<span dir="ltr">AuthService). ה-Store של Stations מסופק ברמת העמוד, כך שהוא נוצר ונהרס איתו.
+- **DI:** הכול ב-<span dir="ltr">inject() ו-<span dir="ltr">providedIn: 'root' לשירותים משותפים (<span dir="ltr">AuthService). כל Store (Login, Stations, Users) מסופק ברמת העמוד, כך שהוא נוצר ונהרס איתו. ה-Store של לוח ההודעות מסופק על ידי הלוח עצמו וטוען פעם אחת בכל פתיחה. מצב ההתחברות הוא signal בשם <span dir="ltr">currentUser</span> ב-<span dir="ltr">AuthService</span>.
 
 - **שלושה קבצים לכל רכיב:** <span dir="ltr">x.ts</span>, <span dir="ltr">x.html</span>, <span dir="ltr">x.css</span> באותו שם בסיס (בעמודים: <span dir="ltr">login.page.ts / .html / .css</span>). ב-<span dir="ltr">@Component</span> משתמשים ב-<span dir="ltr">templateUrl</span> וב-<span dir="ltr">styleUrl</span> בלבד, אף פעם לא ב-<span dir="ltr">template:</span> או <span dir="ltr">styles:</span> בתוך ה-ts, גם לא ברכיב קטן או זמני.
 
@@ -218,7 +222,7 @@ frontend/
 | 5. Users – רשימה | טבלה, חיפוש, מיון, Show, כפתורי View | UsersController (GET) | חיפוש ועימוד |
 | 6. Users – פעולות | Add, Edit, Remove, אישור מחיקה | POST, PUT, DELETE, ולידציה | שינוי נשמר בקובץ |
 | 7. Message board | פאנל, לשוניות, Hide board | MessagesController, הודעות דוגמה מה-seeder (לקריאה בלבד) | הלוח מציג את 8 הודעות הדוגמה |
-| 8. גימור | עמודים בסיסיים, מצבי טעינה ושגיאה | בדיקת שגיאות | מעבר מלא על כל המסכים |
+| 8. גימור | פריסה קבועה עם גלילה פנימית בטבלאות, README | הסרת endpoint זמני, ניקוי קובץ ה-.http, הוצאת הבדיקות מה-repo | בדיקה בדפדפן ב-1440 / 768 / 360 |
 
 # 9. פקודות עיקריות
 
@@ -244,13 +248,13 @@ npm start (ng serve with the proxy) # http://localhost:4200
 
 | **נושא** | **החלטה** |
 |-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| הרשאות | תפקיד Admin פותח את Admin settings. משתמש בלי Admin רואה רק Stations |
+| הרשאות | Admin רואה הכול. Operator רואה Stations ולוח ההודעות, בלי Admin settings (adminGuard בלקוח, 403 בשרת) |
 | Add user | אותם ארבעה שדות כמו Edit user. סיסמה התחלתית מוגדרת ב-appsettings (לדמו) |
-| כפתורי View (Roles, Segments) | חלון קטן שמציג את הרשימה מתוך אובייקט המשתמש. בלי endpoint נפרד |
+| כפתורי View (Roles, Segments) | מוצגים לפי העיצוב ולא עושים כלום, בכוונה: לחלון אין עיצוב |
 | Advanced בלוח ההודעות | הלשונית מוצגת ומראה "No messages". כל ההודעות מוצגות בלשונית Messages |
-| תפריט "..." בשורת תחנה | שחרור של תחנה בודדת לשעה או ל-10 שעות |
-| הרחבת שורה (חץ) | הצגת כל שדות התחנה בשורה מורחבת |
+| תפריט "..." בשורת תחנה | מוצג לפי העיצוב ולא עושה כלום, בכוונה: לתפריט אין עיצוב. שחרור נעשה מסרגל השחרור בתחתית |
+| הרחבת שורה (חץ) | מוצג לפי העיצוב ולא עושה כלום, בכוונה: לשורה המורחבת אין עיצוב |
 | Language | כפתור מוצג לפי העיצוב. החלפת שפה אינה בהיקף |
 | עמודת Faculty | נשארת בשם מהעיצוב (סיבת החסימה) |
-| עמודים שאינם בעיצוב (Home, Tasks ופריטי Admin) | עמוד בסיסי לכל אחד, בנוי מ-page-header ו-card בסגנון המסכים הקיימים, עם תוכן דוגמה קבוע. אפשר להרחיב כל עמוד בנפרד |
+| עמודים שאינם בעיצוב (Home, Tasks ופריטי Admin) | לא נבנו בכוונה. עמוד stub אחד עם כותרת והטקסט "This page is not built yet." |
 | שגיאות כתיב בתפריט | "Cahce" ו-"KeyCloack" מתוקנים ל-Cache ו-KeyCloak |

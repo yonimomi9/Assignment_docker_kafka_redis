@@ -14,7 +14,7 @@ Overview:
 | 5 | Users: list | Table, search, sort, paging, View |
 | 6 | Users: actions | Add, Edit, Remove |
 | 7 | Message board | Real messages written by real actions |
-| 8 | Final review | Error responses, README, full walkthrough (basic pages and layout polish dropped) |
+| 8 | Final review (done) | Audit, layout polish, README, cleanup, tests kept local only. The project is complete |
 
 Scope rules (`CLAUDE.md`, rules 10 and 11): only screens with a design in `docs/design/` are built, and logic comes before polish. Parts without a design are marked **out of scope: no design** below.
 
@@ -238,7 +238,9 @@ Done (Stage 8 fixes)
 - Root `.gitignore` rewritten for this project only (the Python template is gone).
 - `docs/ARCHITECTURE.md`: messages are 6 seeded sample types, the board is read-only, `GET /api/messages?limit=`.
 - Root `README.md` written (run steps, logins, data, architecture, by-design limits, tests); `frontend/README.md` points to it.
-- **Last step, still to do:** remove the tests from the repo (see "Kept" above).
+- **Tests removed from the repo (done, the last step):** `backend/Dashop.Api.Tests/` and `**/*.spec.ts` are in `.gitignore` and untracked with `git rm -r --cached` (still on disk); the test project is removed from `Dashop.slnx`. Run them locally by path: `dotnet test backend/Dashop.Api.Tests/Dashop.Api.Tests.csproj`, `npm test` in `frontend`.
+
+**Stage 8 is done. The project is complete.**
 
 Out of scope: no design (dropped)
 - Basic pages for Home, Tasks and each Admin section: the existing stub pages stay as they are, nothing more is built.

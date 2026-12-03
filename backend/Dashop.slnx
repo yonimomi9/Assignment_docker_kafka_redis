@@ -1,6 +1,5 @@
 <Solution>
   <Folder Name="/backend/">
     <Project Path="Dashop.Api/Dashop.Api.csproj" />
-    <Project Path="Dashop.Api.Tests/Dashop.Api.Tests.csproj" />
   </Folder>
 </Solution>

@@ -26,7 +26,7 @@ backend/
     Program.cs  appsettings.json
     Controllers/  Services/ (+Interfaces/)  Repositories/ (+Interfaces/)
     Models/  Dtos/  Infrastructure/ (+Options/)  Middleware/  Extensions/  Data/
-  Dashop.Api.Tests/   (xUnit: entity rules, later service rules)
+  Dashop.Api.Tests/   (xUnit; local only: git-ignored and not in Dashop.slnx)
 frontend/
   proxy.conf.json
   src/app/ core/  layout/  features/  shared/
@@ -120,7 +120,7 @@ The user is a student who wants to **understand, check and see** every step. Rul
 9. **Priority: structure over pixels.** The goal is a correct fullstack structure and a real client-server integration (layers, DI, API, JSON data), not a pixel-perfect UI. Match the Figma screens reasonably (layout, colors, fonts, main spacing) with the values we already have. Do not measure PNGs element by element and do not fix small pixel differences. Spend the effort on the backend/frontend flow of each stage and on verifying it end to end. Keep the final report short: what was built, what to check, what is missing.
 10. **Scope: only screens with a real design.** Implement only what has a design in `docs/design/*.png` (01-login to 06-remove-user). Screens, tabs, menu items or dialogs without a design there are NOT implemented. Keep the existing stub pages and sidebar items as they are, and build no more.
 11. **Focus: logic first.** Spend less effort on design and frontend polish and more on logic, structure and the client-server flow. A reasonable match to the design is enough: no extra pixel work, no extra width checks beyond 1440 / 768 / 360, no new visual components unless the screen needs them.
-12. **Tests: no new tests.** Automated tests are not needed for submission, so write NO new automated tests at all (not even short ones for risky rules). Existing tests stay and keep running (`dotnet test`, `ng test`) to catch regressions; if one fails because of a change, fix it. No "break the code on purpose" checks and no real-browser pass for every part, unless the user asks. Keep reports short. (Stage 8 removes the tests from the submitted repo; see `docs/PLAN.md`.)
+12. **Tests: no new tests.** Automated tests are not needed for submission, so write NO new automated tests at all (not even short ones for risky rules). Existing tests stay and keep running (`dotnet test`, `ng test`) to catch regressions; if one fails because of a change, fix it. No "break the code on purpose" checks and no real-browser pass for every part, unless the user asks. Keep reports short. (The tests are local only: git-ignored, and the test project is not in `Dashop.slnx`.)
 13. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
 
 ## Commands
@@ -130,7 +130,7 @@ The user is a student who wants to **understand, check and see** every step. Rul
 cd backend/Dashop.Api
 dotnet build ../Dashop.slnx
 dotnet run
-dotnet test ../Dashop.slnx   # backend tests (xUnit) in backend/Dashop.Api.Tests
+dotnet test ../Dashop.Api.Tests/Dashop.Api.Tests.csproj   # backend tests (local only, by project path)
 
 # frontend (http://localhost:4200)
 cd frontend
@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 7 are finished (Stage 7 in a reduced form: the message board is read-only and shows seeded sample messages). Stage 8: the audit, layout polish and all review fixes (README, .http cleanup, health endpoint and unused images removed, .gitignore, ARCHITECTURE.md) are done. The only step left is removing the tests from the repo (see docs/PLAN.md, Stage 8), done last. Update this line when a stage is finished.
+All stages (0 to 8) are finished. The project is complete. Stage 7 is in a reduced form (the message board is read-only with seeded sample messages). The tests are kept locally only (git-ignored, not in the solution).

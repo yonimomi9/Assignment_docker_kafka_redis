@@ -22,3 +22,7 @@ Thumbs.db
 # Local environment files and logs
 .env
 *.log
+
+# Tests: kept on the developer's machine only, not part of the submitted repo
+backend/Dashop.Api.Tests/
+**/*.spec.ts
