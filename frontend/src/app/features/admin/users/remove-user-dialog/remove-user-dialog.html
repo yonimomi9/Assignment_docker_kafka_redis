@@ -1,0 +1,17 @@
+<dialog #dialog class="dialog scroll-blue" aria-labelledby="remove-user-title" aria-describedby="remove-user-text" (close)="closed.emit()">
+  <span class="icon icon-warning warning" aria-hidden="true"></span>
+  <h2 id="remove-user-title">Remove user</h2>
+  <p id="remove-user-text">Are you sure you want to remove <strong>{{ username() }}</strong>?</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="buttons">
+    <!-- Cancel first, so it gets the focus when the dialog opens (the safe choice). -->
+    <button type="button" class="cancel" (click)="dialog.close()">Cancel</button>
+    <button type="button" class="remove" [disabled]="busy()" (click)="confirmed.emit()">
+      {{ busy() ? 'Removing…' : 'Remove' }}
+    </button>
+  </div>
+</dialog>

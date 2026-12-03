@@ -1,0 +1,16 @@
+/* The ONE place that defines the breakpoints.
+   CSS cannot use var() inside @media, so every @media rule in the app repeats
+   these exact numbers. Keep them in sync with this file.
+
+     large  : max-width 1200px   (wide laptops and below)
+     medium : max-width 900px    (tablets: sidebars collapse, artwork hides)
+     small  : max-width 600px    (phones: stacked layouts, full-width controls)
+
+   Usage:  @media (max-width: 900px) { ... }
+   The variables below are for reading the values from TypeScript if ever needed. */
+:root {
+  --bp-large: 1200px;
+  --bp-medium: 900px;
+  --bp-small: 600px;
+  --touch-target: 40px;
+}

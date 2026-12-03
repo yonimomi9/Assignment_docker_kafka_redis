@@ -1,0 +1,30 @@
+<div class="picker" (focusout)="onFocusOut($event)">
+  <button
+    #trigger
+    type="button"
+    class="trigger"
+    aria-haspopup="true"
+    aria-controls="column-panel"
+    [attr.aria-expanded]="open()"
+    (click)="toggleOpen()"
+  >
+    Customize Columns
+  </button>
+
+  @if (open()) {
+    <div class="panel scroll-blue" id="column-panel" role="group" aria-label="Columns">
+      @for (c of columns(); track c.key) {
+        <label class="item">
+          <input
+            type="checkbox"
+            [checked]="visible().has(c.key)"
+            [disabled]="onlyOneLeft() && visible().has(c.key)"
+            (change)="columnToggled.emit(c.key)"
+          />
+          {{ c.label }}
+        </label>
+      }
+      <button type="button" class="reset" (click)="resetClicked.emit()">Reset</button>
+    </div>
+  }
+</div>

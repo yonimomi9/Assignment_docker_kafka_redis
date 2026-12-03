@@ -1,0 +1,188 @@
+:host {
+  display: block;
+}
+
+.login {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Form column. Figma: 484px of 1440 (about 33.6%), so it scales with the window. */
+.panel {
+  flex: 0 0 clamp(360px, 33.6vw, 484px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 6.5vh, 70px) clamp(24px, 4.9vw, 70px) var(--space-6);
+  background: var(--color-surface);
+}
+
+.logo {
+  display: block;
+  width: 85px;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* Figma puts the form about 228px under the logo on a 1080px-high frame. */
+.form {
+  width: 100%;
+  max-width: 344px;
+  margin-top: clamp(32px, 21vh, 228px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
+}
+
+.intro p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+label {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text);
+}
+
+input {
+  height: var(--control-height);
+  width: 100%;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.field-error,
+.error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-error);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+button {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: 10px var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.4px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  color: var(--color-text);
+}
+
+.help a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.help a:hover {
+  text-decoration: underline;
+}
+
+/* Artwork column: decorative only. The Figma background with the white logo centered on top. */
+.art {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary) url('/images/login-art.svg') center / cover no-repeat;
+}
+
+/* Figma: the white logo is 149px wide on the 1440 frame */
+.art img {
+  width: clamp(96px, 10.3vw, 149px);
+  height: auto;
+}
+
+/* medium (900px, see styles/breakpoints.css): hide the artwork, center the form */
+@media (max-width: 900px) {
+  .art {
+    display: none;
+  }
+
+  .panel {
+    flex: 1;
+    align-items: center;
+  }
+
+  .form {
+    max-width: 420px;
+    margin-top: clamp(24px, 8vh, 64px);
+  }
+}
+
+/* small (600px): bigger touch targets */
+@media (max-width: 600px) {
+  input {
+    height: 44px;
+  }
+
+  button {
+    min-height: 44px;
+  }
+
+  .help a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+}

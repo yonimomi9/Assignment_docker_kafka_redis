@@ -1,0 +1,59 @@
+<div class="scroll scroll-blue">
+  <table [style.--cols]="dataColumnCount()">
+    <thead>
+      <tr>
+        <th class="check">
+          <input
+            type="checkbox"
+            aria-label="Select all stations"
+            [checked]="allSelected()"
+            [indeterminate]="someSelected()"
+            (change)="allToggled.emit()"
+          />
+        </th>
+        <th class="chevron"></th>
+        @for (c of columns(); track c.key) {
+          <th [attr.aria-sort]="ariaSort(c.key)">
+            <app-sort-button
+              [label]="c.label"
+              [active]="sortBy() === c.key"
+              [direction]="sortDir()"
+              (pressed)="sortChange.emit(c.key)"
+            />
+          </th>
+        }
+        @if (showReleaseTime()) {
+          <th>Release time</th>
+        }
+        <th class="actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of stations(); track s.id) {
+        <tr [class.selected]="isSelected(s.id)">
+          <td class="check">
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Select ' + s.mac"
+              [checked]="isSelected(s.id)"
+              (change)="rowToggled.emit(s.id)"
+            />
+          </td>
+          <td class="chevron"><button type="button" class="chev" aria-label="Expand row"></button></td>
+          @for (c of columns(); track c.key) {
+            <td [attr.dir]="c.key === 'switchDetails' ? 'auto' : null">{{ s[c.key] }}</td>
+          }
+          @if (showReleaseTime()) {
+            <!-- No aria-live here: the text changes every second and must not be read out loud each time. -->
+            <td><span class="pill">{{ s.releasedUntil | countdown: clock.now() }}</span></td>
+          }
+          <td class="actions"><button type="button" class="dots" aria-label="Row actions">&hellip;</button></td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="empty" [attr.colspan]="columnCount()">No stations to show.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

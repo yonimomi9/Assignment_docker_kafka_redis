@@ -1,0 +1,37 @@
+<aside class="board" aria-label="Message board">
+  <div class="head">
+    <h2>Message board</h2>
+    <button type="button" class="close" aria-label="Close message board" (click)="closed.emit()">
+      <span class="icon icon-close" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="tab" [class.active]="tab() === 'messages'"
+            [attr.aria-selected]="tab() === 'messages'" (click)="tab.set('messages')">Messages</button>
+    <button type="button" role="tab" class="tab" [class.active]="tab() === 'advanced'"
+            [attr.aria-selected]="tab() === 'advanced'" (click)="tab.set('advanced')">Advanced</button>
+  </div>
+
+  @if (tab() === 'advanced') {
+    <p class="empty">No messages</p>
+  } @else if (store.loading()) {
+    <p class="empty">Loading…</p>
+  } @else if (store.error()) {
+    <p class="empty error" role="alert">{{ store.error() }}</p>
+  } @else {
+    <ul class="list scroll-blue">
+      @for (m of store.messages(); track m.id) {
+        <li class="row">
+          <span class="tile" [class]="look[m.type].tile">
+            <span class="icon" [class]="look[m.type].icon" aria-hidden="true"></span>
+          </span>
+          <span class="text">{{ m.text }}</span>
+          <time class="time" [attr.datetime]="m.createdAt">{{ m.createdAt | date: 'HH:mm' }}</time>
+        </li>
+      } @empty {
+        <li class="empty">No messages</li>
+      }
+    </ul>
+  }
+</aside>

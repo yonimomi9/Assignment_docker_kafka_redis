@@ -1,0 +1,50 @@
+<dialog #dialog class="dialog scroll-blue" aria-labelledby="user-form-title" (close)="onClose()">
+  <button type="button" class="x" aria-label="Close" (click)="dialog.close()">
+    <span class="icon icon-close" aria-hidden="true"></span>
+  </button>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 id="user-form-title">{{ user() ? 'Edit user' : 'Add user' }}</h2>
+
+    <label class="field">
+      <span>User name</span>
+      <input type="text" formControlName="username" autocomplete="off" [attr.aria-invalid]="!!errorOf('username', 'User name')" />
+      @if (errorOf('username', 'User name'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>First name</span>
+      <input type="text" formControlName="firstName" autocomplete="off" [attr.aria-invalid]="!!errorOf('firstName', 'First name')" />
+      @if (errorOf('firstName', 'First name'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Last name</span>
+      <input type="text" formControlName="lastName" autocomplete="off" [attr.aria-invalid]="!!errorOf('lastName', 'Last name')" />
+      @if (errorOf('lastName', 'Last name'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Email address</span>
+      <input type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="!!errorOf('email', 'Email')" />
+      @if (errorOf('email', 'Email'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="close" (click)="dialog.close()">Close</button>
+      <button type="submit" class="save" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+</dialog>

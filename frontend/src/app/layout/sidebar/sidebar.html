@@ -1,0 +1,23 @@
+<aside class="sidebar scroll-blue" [class.open]="open()" id="main-menu">
+  <img class="logo" src="images/logo.svg" alt="Dashop" />
+  <nav class="nav" aria-label="Main">
+    <a class="item" routerLink="/home" routerLinkActive="active" (click)="navigated.emit()">
+      <span class="icon icon-home" aria-hidden="true"></span>
+      <span class="label">Home</span>
+    </a>
+    <a class="item" routerLink="/stations" routerLinkActive="active" (click)="navigated.emit()">
+      <span class="icon icon-stations" aria-hidden="true"></span>
+      <span class="label">Stations</span>
+    </a>
+    <a class="item" routerLink="/tasks" routerLinkActive="active" (click)="navigated.emit()">
+      <span class="icon icon-tasks" aria-hidden="true"></span>
+      <span class="label">Tasks</span>
+    </a>
+    @if (isAdmin()) {
+      <a class="item" routerLink="/admin" routerLinkActive="active" (click)="navigated.emit()">
+        <span class="icon icon-settings" aria-hidden="true"></span>
+        <span class="label">Admin settings</span>
+      </a>
+    }
+  </nav>
+</aside>

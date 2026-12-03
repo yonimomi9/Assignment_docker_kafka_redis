@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Stations tabs">
+  @for (item of items(); track item.link) {
+    <a class="tab" [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+  }
+</nav>

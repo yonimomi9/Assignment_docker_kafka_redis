@@ -1,0 +1,6 @@
+<button type="button" class="sort" [class.active]="active()" (click)="pressed.emit()">
+  {{ label() }}
+  @if (active()) {
+    <span class="arrow" [class.desc]="direction() === 'desc'" aria-hidden="true"></span>
+  }
+</button>

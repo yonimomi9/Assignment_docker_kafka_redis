@@ -1,0 +1,108 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Title on the left, refresh control on the right. On narrow screens the control wraps below the title. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.card {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.note.error {
+  color: var(--color-error);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+/* The Customize Columns button sits at the right end of the row (as in the design). */
+.picker {
+  margin-left: auto;
+}
+
+.toolbar label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-heading);
+}
+
+.search {
+  width: 100%;
+  max-width: 360px;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.search::placeholder {
+  color: var(--color-placeholder);
+}
+
+.search:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+@media (max-width: 600px) {
+  .search {
+    height: var(--touch-target);
+  }
+}
+
+app-release-bar {
+  margin-top: var(--space-4);
+}
+
+/* Fixed shell (see shell.css): the card fills the rest of the height. Only the table scrolls,
+   the toolbar and the release bar stay in place. */
+@media (min-width: 901px) and (min-height: 601px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  app-stations-table {
+    flex: 1;
+    min-height: 0;
+  }
+
+  app-release-bar {
+    flex: none;
+  }
+}

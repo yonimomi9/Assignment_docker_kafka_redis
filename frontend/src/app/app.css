@@ -1,0 +1,4 @@
+/* The root component only hosts the router outlet. Global styles live in src/styles/. */
+:host {
+  display: block;
+}

@@ -1,0 +1,60 @@
+<div class="top">
+  <app-page-header title="Stations" />
+  <app-refresh-control
+    [seconds]="store.refreshSeconds()"
+    [busy]="store.loading()"
+    [error]="store.refreshError()"
+    (refresh)="store.refresh()"
+    (secondsChange)="store.setRefreshSeconds($event)"
+  />
+</div>
+<app-tabs [items]="tabs" />
+
+<section class="card">
+  <div class="toolbar">
+    <label for="station-search">Search</label>
+    <input
+      id="station-search"
+      type="text"
+      class="search"
+      placeholder="Search"
+      autocomplete="off"
+      [maxlength]="maxSearchLength"
+      [formControl]="search"
+    />
+    <app-column-picker
+      class="picker"
+      [columns]="allColumns"
+      [visible]="columns.visible()"
+      (columnToggled)="toggleColumn($event)"
+      (resetClicked)="resetColumns()"
+    />
+  </div>
+
+  @if (store.error()) {
+    <p class="note error" role="alert">{{ store.error() }}</p>
+  } @else if (!store.loaded()) {
+    <p class="note">Loading…</p>
+  } @else {
+    <app-stations-table
+      [stations]="store.stations()"
+      [columns]="columns.columns()"
+      [showReleaseTime]="status === 'Released'"
+      [sortBy]="store.sortBy()"
+      [sortDir]="store.sortDir()"
+      (sortChange)="store.sort($event)"
+      [selectedIds]="store.selectedIds()"
+      (rowToggled)="store.toggle($event)"
+      (allToggled)="store.toggleAll()"
+    />
+  }
+
+  <!-- Both tabs. On Blocked it releases, on Released it renews (new end time = now + hours). -->
+  <app-release-bar
+    [selectedCount]="store.selectedCount()"
+    [busy]="store.releasing()"
+    [message]="store.releaseMessage()"
+    [error]="store.releaseError()"
+    (release)="store.release($event)"
+  />
+</section>

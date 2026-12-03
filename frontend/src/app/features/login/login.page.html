@@ -1,0 +1,45 @@
+<div class="login">
+  <section class="panel">
+    <img class="logo" src="images/logo.svg" alt="Dashop" />
+
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="intro">
+        <h1>Welcome back</h1>
+        <p>To access your account, please log in using your email and password</p>
+      </div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" formControlName="email" placeholder="Email address" autocomplete="username" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">
+            {{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+          </span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" formControlName="password" placeholder="Password" autocomplete="current-password" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field-error">Password is required.</span>
+        }
+      </div>
+
+      <div class="actions">
+        @if (store.error(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <button type="submit" [disabled]="store.loading()">Log in</button>
+        <p class="help">
+          <span>Need help?</span>
+          <a href="mailto:support@dashop.local">Contact Us</a>
+        </p>
+      </div>
+    </form>
+  </section>
+
+  <section class="art" aria-hidden="true">
+    <img src="images/logo-white.svg" alt="" />
+  </section>
+</div>

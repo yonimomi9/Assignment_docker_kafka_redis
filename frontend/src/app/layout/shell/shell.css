@@ -1,0 +1,84 @@
+:host {
+  display: block;
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  /* Figma (1920 frame): 28px around the content */
+  --gutter: clamp(16px, 1.5vw, var(--space-7));
+  gap: var(--gutter);
+  padding: var(--gutter);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* When the page scrolls (narrow or short windows), the top bar stays at the top. The background strip
+   above it covers the gutter, so rows never show through the gap. In the fixed shell nothing scrolls,
+   so this has no effect there. It sits under the drawer, the board overlay and the backdrop. */
+app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin-top: calc(-1 * var(--gutter));
+  padding-top: var(--gutter);
+  background: var(--color-bg);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* Wide and tall enough: the shell is fixed to the window. The top bar, sidebar and board stay in place,
+   the page does not scroll, and each page's card fills the rest and scrolls inside itself.
+   Smaller screens keep the normal page flow (the page scrolls). Same numbers as styles/breakpoints.css. */
+@media (min-width: 901px) and (min-height: 601px) {
+  .shell {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .content {
+    min-height: 0;
+  }
+}
+
+/* medium (900px, see styles/breakpoints.css): the sidebar becomes a drawer, the board covers the page */
+@media (max-width: 900px) {
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(18, 19, 20, 0.4);
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    --gutter: var(--space-2);
+  }
+}

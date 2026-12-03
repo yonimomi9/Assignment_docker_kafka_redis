@@ -1,0 +1,22 @@
+<div class="control">
+  <label class="interval">
+    <span class="prefix">Refresh:</span>
+    <select aria-label="Auto refresh interval" (change)="choose($event)">
+      @for (o of options; track o.value) {
+        <option [value]="o.value" [selected]="o.value === seconds()">{{ o.label }}</option>
+      }
+    </select>
+  </label>
+
+  <!-- aria-disabled (not disabled) so the button keeps keyboard focus while the list reloads -->
+  <button type="button" class="refresh" [attr.aria-disabled]="busy()" [attr.aria-busy]="busy()" (click)="!busy() && refresh.emit()">
+    @if (busy()) {
+      <span class="spinner" aria-hidden="true"></span>
+    }
+    Refresh
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error" role="status">{{ error() }}</p>
+}

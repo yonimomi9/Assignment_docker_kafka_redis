@@ -1,0 +1,105 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* Sub-menu column on the left, the section on the right. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 175px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.submenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 26px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Same size for every icon. It takes the text color: dark, white on the active item. */
+.item .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.item:hover {
+  color: var(--color-primary);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.item.active {
+  background: var(--gradient-active);
+  color: var(--color-primary-contrast);
+}
+
+.section {
+  min-width: 0;
+}
+
+/* Narrow: the sub-menu becomes one row above the section that scrolls sideways inside itself. */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submenu {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+  }
+}
+
+@media (max-width: 600px) {
+  .item {
+    min-height: var(--touch-target);
+  }
+}
+
+/* Fixed shell (see shell.css): the layout fills the rest of the height. The sub-menu stays in place
+   and the section (the users card) gets the full height. */
+@media (min-width: 901px) and (min-height: 601px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .submenu {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .section {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}

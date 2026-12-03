@@ -1,0 +1,122 @@
+<section class="card">
+  <div class="toolbar">
+    <!-- "Show" sits first in the row, as in 05-edit-user.png and 06-remove-user.png. -->
+    <label for="user-page-size">Show</label>
+    <select id="user-page-size" class="page-size" (change)="choosePageSize($event)">
+      @for (size of pageSizes; track size) {
+        <option [value]="size" [selected]="size === store.pageSize()">{{ size }}</option>
+      }
+    </select>
+    <label for="user-search">Search</label>
+    <input
+      id="user-search"
+      type="text"
+      class="search"
+      placeholder="Search"
+      autocomplete="off"
+      [maxlength]="maxSearchLength"
+      [formControl]="search"
+    />
+    <button type="button" class="add" (click)="openAdd()">
+      <span class="icon icon-add-user" aria-hidden="true"></span>
+      Add user
+    </button>
+  </div>
+
+  @if (store.error()) {
+    <div class="note error" role="alert">
+      {{ store.error() }}
+      <button type="button" class="retry" (click)="store.load()">Try again</button>
+    </div>
+  } @else if (!store.loaded()) {
+    <p class="note">Loading…</p>
+  } @else {
+    <div class="scroll scroll-blue">
+      <table>
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="usernameSort()">
+              <app-sort-button
+                label="Username"
+                [active]="store.sortBy() === 'username'"
+                [direction]="store.sortDir()"
+                (pressed)="store.setSort('username')"
+              />
+            </th>
+            <th>First name</th>
+            <th>Last name</th>
+            <th>Roles</th>
+            <th>Segments</th>
+            <th class="actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of store.items(); track user.id) {
+            <tr>
+              <td>{{ user.username }}</td>
+              <td>{{ user.firstName }}</td>
+              <td>{{ user.lastName }}</td>
+              <!-- The View popup has no design (out of scope), so these buttons do nothing. -->
+              <td><button type="button" class="view" [attr.aria-label]="'View roles of ' + user.username">View</button></td>
+              <td><button type="button" class="view" [attr.aria-label]="'View segments of ' + user.username">View</button></td>
+              <td class="actions">
+                <button type="button" class="icon-button" [attr.aria-label]="'Remove ' + user.username" (click)="openRemove(user)">
+                  <span class="icon icon-trash" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="icon-button" [attr.aria-label]="'Edit ' + user.username" (click)="openEdit(user)">
+                  <span class="icon icon-edit" aria-hidden="true"></span>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty" colspan="6">No users found</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- No design for paging (Rule 10): kept minimal, only when there is more than one page. -->
+    @if (showPager()) {
+      <nav class="pager" aria-label="Users pages">
+        <span class="range">{{ range() }}</span>
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="store.page() <= 1 || store.loading()"
+          (click)="store.setPage(store.page() - 1)"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="store.page() >= store.pageCount() || store.loading()"
+          (click)="store.setPage(store.page() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>
+
+<app-user-form-dialog
+  [open]="formOpen()"
+  [user]="editing()"
+  [saving]="store.saving()"
+  [error]="store.saveError()"
+  [fieldErrors]="store.fieldErrors()"
+  (save)="saveUser($event)"
+  (closed)="formOpen.set(false)"
+/>
+
+<app-remove-user-dialog
+  [open]="removing() !== null"
+  [username]="removing()?.username ?? ''"
+  [busy]="store.saving()"
+  [error]="store.saveError()"
+  (confirmed)="confirmRemove()"
+  (closed)="removing.set(null)"
+/>
