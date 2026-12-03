@@ -1,0 +1,20 @@
+<!-- Bare list for 5d: real data from GET /api/users. The designed table comes in 5e. -->
+<h1>Users</h1>
+
+<label for="user-search">Search</label>
+<input id="user-search" type="text" autocomplete="off" [maxlength]="maxSearchLength" [formControl]="search" />
+
+@if (store.error()) {
+  <p role="alert">{{ store.error() }}</p>
+} @else if (!store.loaded()) {
+  <p>Loading…</p>
+} @else {
+  <p>Total: {{ store.totalCount() }} (page {{ store.page() }}, {{ store.pageSize() }} per page)</p>
+  <ul>
+    @for (user of store.items(); track user.id) {
+      <li>{{ user.username }} – {{ user.firstName }} {{ user.lastName }}</li>
+    } @empty {
+      <li>No users found.</li>
+    }
+  </ul>
+}

@@ -23,7 +23,12 @@ export const routes: Routes = [
       { path: 'stations/blocked', loadComponent: stations, data: { title: 'Stations', status: 'Blocked' } },
       { path: 'stations/released', loadComponent: stations, data: { title: 'Stations', status: 'Released' } },
       { path: 'admin', pathMatch: 'full', redirectTo: 'admin/users' },
-      { path: 'admin/users', canActivate: [adminGuard], loadComponent: stub, data: { title: 'Admin settings' } },
+      {
+        path: 'admin/users',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin/users/users.page').then((m) => m.UsersPage),
+        data: { title: 'Admin settings' },
+      },
       { path: 'admin/:section', canActivate: [adminGuard], loadComponent: stub, data: { title: 'Admin settings' } },
       { path: '', pathMatch: 'full', redirectTo: '/stations' },
       { path: '**', redirectTo: '/stations' },
