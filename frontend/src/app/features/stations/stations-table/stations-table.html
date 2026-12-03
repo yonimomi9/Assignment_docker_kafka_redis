@@ -14,12 +14,12 @@
         <th class="chevron"></th>
         @for (c of columns(); track c.key) {
           <th [attr.aria-sort]="ariaSort(c.key)">
-            <button type="button" class="sort" [class.active]="sortBy() === c.key" (click)="sortChange.emit(c.key)">
-              {{ c.label }}
-              @if (sortBy() === c.key) {
-                <span class="arrow" [class.desc]="sortDir() === 'desc'" aria-hidden="true"></span>
-              }
-            </button>
+            <app-sort-button
+              [label]="c.label"
+              [active]="sortBy() === c.key"
+              [direction]="sortDir()"
+              (pressed)="sortChange.emit(c.key)"
+            />
           </th>
         }
         @if (showReleaseTime()) {

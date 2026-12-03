@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output } from '@angular/core';
 import { SecondClock } from '../../../shared/clock/second-clock';
 import { CountdownPipe } from '../../../shared/pipes/countdown.pipe';
+import { SortButton } from '../../../shared/ui/sort-button/sort-button';
 import { STATION_COLUMNS, SortDirection, Station, StationColumn, StationSortBy } from '../station.model';
 
 /** Display only. The list and the ticked rows come from the page (the store), and clicks go back as events. */
@@ -8,7 +9,7 @@ import { STATION_COLUMNS, SortDirection, Station, StationColumn, StationSortBy }
   selector: 'app-stations-table',
   templateUrl: './stations-table.html',
   styleUrl: './stations-table.css',
-  imports: [CountdownPipe],
+  imports: [CountdownPipe, SortButton],
   // One clock for this table, created with it and destroyed with it.
   providers: [SecondClock],
 })

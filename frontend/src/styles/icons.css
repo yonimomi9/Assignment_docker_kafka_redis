@@ -37,3 +37,15 @@
 .icon-close {
   --icon: url('/images/icons/close.svg');
 }
+
+.icon-add-user {
+  --icon: url('/images/icons/add-user.svg');
+}
+
+.icon-trash {
+  --icon: url('/images/icons/trash.svg');
+}
+
+.icon-edit {
+  --icon: url('/images/icons/edit-2.svg');
+}

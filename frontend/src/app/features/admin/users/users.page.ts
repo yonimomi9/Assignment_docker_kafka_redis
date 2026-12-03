@@ -1,13 +1,14 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { SortButton } from '../../../shared/ui/sort-button/sort-button';
 import { UsersStore } from './users.store';
 
-/** Admin settings > Users. For now (5d) a bare list to see real data; the table comes in 5e. */
+/** Admin settings > Users (04-admin-users.png). Lives inside the admin layout. */
 @Component({
   selector: 'app-users-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SortButton],
   templateUrl: './users.page.html',
   styleUrl: './users.page.css',
   providers: [UsersStore],
@@ -18,6 +19,10 @@ export class UsersPage {
   /** Same limit as the API (100 characters). */
   protected readonly maxSearchLength = 100;
   protected readonly search = new FormControl('', { nonNullable: true });
+
+  protected readonly usernameSort = computed<'ascending' | 'descending' | 'none'>(() =>
+    this.store.sortBy() === 'username' ? (this.store.sortDir() === 'asc' ? 'ascending' : 'descending') : 'none',
+  );
 
   constructor() {
     this.store.load();

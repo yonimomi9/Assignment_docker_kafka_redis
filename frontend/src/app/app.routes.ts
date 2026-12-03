@@ -22,14 +22,19 @@ export const routes: Routes = [
       { path: 'stations', pathMatch: 'full', redirectTo: 'stations/blocked' },
       { path: 'stations/blocked', loadComponent: stations, data: { title: 'Stations', status: 'Blocked' } },
       { path: 'stations/released', loadComponent: stations, data: { title: 'Stations', status: 'Released' } },
-      { path: 'admin', pathMatch: 'full', redirectTo: 'admin/users' },
       {
-        path: 'admin/users',
+        // Admin settings: one layout (title, breadcrumb, sub-menu) with the chosen section inside it.
+        path: 'admin',
         canActivate: [adminGuard],
-        loadComponent: () => import('./features/admin/users/users.page').then((m) => m.UsersPage),
+        loadComponent: () => import('./features/admin/admin-layout/admin-layout').then((m) => m.AdminLayout),
         data: { title: 'Admin settings' },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'users' },
+          { path: 'users', loadComponent: () => import('./features/admin/users/users.page').then((m) => m.UsersPage) },
+          // Sections without a design stay stubs (Rule 10). No title: the layout already shows "Admin settings".
+          { path: ':section', loadComponent: stub, data: { title: '' } },
+        ],
       },
-      { path: 'admin/:section', canActivate: [adminGuard], loadComponent: stub, data: { title: 'Admin settings' } },
       { path: '', pathMatch: 'full', redirectTo: '/stations' },
       { path: '**', redirectTo: '/stations' },
     ],

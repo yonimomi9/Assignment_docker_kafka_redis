@@ -69,6 +69,17 @@ export class UsersStore {
       });
   }
 
+  /** Same column again flips the direction; a new column starts ascending. Then the list is loaded again. */
+  setSort(column: UserSortBy): void {
+    if (column === this._sortBy()) {
+      this._sortDir.set(this._sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this._sortBy.set(column);
+      this._sortDir.set('asc');
+    }
+    this.load();
+  }
+
   /** A new search can have fewer pages, so it starts again at page 1. */
   setSearch(text: string): void {
     this._search.set(text.trim());
