@@ -58,8 +58,8 @@ The repo may currently contain only the default templates. Stage 0 inspects what
 | POST | /api/stations/release | any user | `{ids, hours}` hours is 1 or 10; works on Blocked and Released (renews) |
 | GET | /api/users | Admin | `search`, `sortBy`, `sortDir`, `page`, `pageSize` -> `{items, totalCount, page, pageSize}`; pageSize 10/25/50/100 (default 50); sortBy only `username` |
 | POST | /api/users | Admin | `{username, firstName, lastName, email}`; initial password from config |
-| PUT | /api/users/{id} | Admin | same fields |
-| DELETE | /api/users/{id} | Admin | 204; cannot delete yourself |
+| PUT | /api/users/{id} | Admin | same fields; optional `roles` (Admin/Operator); 404 unknown id |
+| DELETE | /api/users/{id} | Admin | 204; cannot delete yourself or the last Admin (409) |
 | GET | /api/messages | any user | `advanced` true/false, newest first |
 
 Rules: email and username are unique (409 otherwise). All routes except login require a JWT (60 minutes).
@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 5 are finished. Stage 6 (Add, Edit, Remove users) is next. Update this line when a stage is finished.
+Stages 0 to 5 are finished. Stage 6: 6a (create, update, remove on the backend) is done, 6b (the dialogs in the frontend) is next. Update this line when a stage is finished.

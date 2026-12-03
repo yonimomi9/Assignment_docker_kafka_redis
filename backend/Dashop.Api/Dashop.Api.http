@@ -286,6 +286,132 @@ Authorization: Bearer {{operatorLogin.response.body.$.token}}
 ### 50. Without a token: expect 401
 GET {{Dashop_Api_HostAddress}}/api/users
 
+### Create, update, remove users (Stage 6a). Admin only. Run the Admin login first, then these in order.
+### To start again: stop the API, delete Data/users.json, start the API (the seeder writes the 8 sample users again).
+
+### 51. Create a user: expect 201, a Location header /api/users/9 and the new user (roles ["Operator"], no password)
+# @name createUser
+POST {{Dashop_Api_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "newuser",
+  "firstName": "New",
+  "lastName": "User",
+  "email": "new.user@dashop.local"
+}
+
+### 52. Log in as the new user with the initial password (Seed:InitialPassword): expect 200 and a token
+POST {{Dashop_Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "new.user@dashop.local",
+  "password": "Dashop123!"
+}
+
+### 53. Duplicate username (other case): expect 409 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "NEWUSER",
+  "firstName": "Other",
+  "lastName": "Person",
+  "email": "other.person@dashop.local"
+}
+
+### 54. Duplicate email: expect 409 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "otherperson",
+  "firstName": "Other",
+  "lastName": "Person",
+  "email": "dana.levi@dashop.local"
+}
+
+### 55. Invalid: empty first name, bad email, unknown role: expect 400 with errors for FirstName, Email and Roles
+POST {{Dashop_Api_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "x",
+  "firstName": "",
+  "lastName": "Person",
+  "email": "not-an-email",
+  "roles": ["Boss"]
+}
+
+### 56. Update the new user: expect 200 with the new last name
+PUT {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "newuser",
+  "firstName": "New",
+  "lastName": "Changed",
+  "email": "new.user@dashop.local"
+}
+
+### 57. Update a user that does not exist: expect 404 ProblemDetails
+PUT {{Dashop_Api_HostAddress}}/api/users/9999
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "nobody",
+  "firstName": "No",
+  "lastName": "Body",
+  "email": "nobody@dashop.local"
+}
+
+### 58. Update with another user's email (dana): expect 409 ProblemDetails
+PUT {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "newuser",
+  "firstName": "New",
+  "lastName": "User",
+  "email": "dana.levi@dashop.local"
+}
+
+### 59. Take the Admin role from the only Admin (yourself, id 1): expect 409 "last Admin"
+PUT {{Dashop_Api_HostAddress}}/api/users/1
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "israel",
+  "firstName": "Israel",
+  "lastName": "Israeli",
+  "email": "israelisrael@gmail.com",
+  "roles": ["Operator"]
+}
+
+### 60. Remove yourself (the Admin, id 1): expect 409 "You cannot remove yourself."
+DELETE {{Dashop_Api_HostAddress}}/api/users/1
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 61. Remove the new user: expect 204 (and the line is gone from users.json)
+DELETE {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 62. Remove it again (not found any more): expect 404 ProblemDetails
+DELETE {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### "Remove the last Admin" cannot be shown here: the only Admin is always the one calling (request 60 answers first).
+### It is covered by the test The_last_admin_cannot_be_removed.
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

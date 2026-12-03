@@ -173,6 +173,10 @@ Verify
 
 **Goal:** Add, Edit, Remove. Designs: `05-edit-user.png`, `06-remove-user.png`.
 
+Parts
+- **6a (done) Backend:** `CreateUserRequest` / `UpdateUserRequest` (Data Annotations, `[AllowedRoles]`), `POST` (201 + Location, initial password from `Seed:InitialPassword`), `PUT` (404), `DELETE` (204). Unique username and email ignoring case (409). Cannot remove yourself, cannot remove or demote the last Admin (409). New id chosen inside the file lock. `NotFoundException` / `ConflictException` mapped to 404 / 409 ProblemDetails by `ExceptionHandlingMiddleware`. Roles are optional in the API (the dialog has no roles field): new users get Operator, an edit keeps the roles.
+- **6b Frontend:** the Add / Edit dialog and the Remove confirm dialog, wired to the store.
+
 Backend
 - `UserRequest` with validation. `POST`, `PUT`, `DELETE` in the service and controller. Unique email and username (409). Cannot delete the logged-in user. New users get the initial password from config (hashed).
 

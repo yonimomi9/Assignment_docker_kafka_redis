@@ -5,4 +5,7 @@ public static class Roles
 {
     public const string Admin = "Admin";
     public const string Operator = "Operator";
+
+    /// <summary>The only role names a user can have.</summary>
+    public static IReadOnlyList<string> All { get; } = [Admin, Operator];
 }
