@@ -151,6 +151,7 @@ Order of work inside Stage 5 (one part at a time, logic first)
 - **5b (done) Users list, backend logic:** `IUserRepository.GetAllAsync`, `User.Matches`, `UserSortOptions`, `PagedResult<T>`, `IUserService` + `UserService` (search, sort, paging), tests.
 - **5c (done) Users endpoint:** `GET /api/users` with `[Authorize(Roles = Roles.Admin)]`, query validation (400), `.http` requests, and the Operator-gets-403 test. Integration tests run the real app with `WebApplicationFactory<Program>` and a temp data folder.
 - **5d (done) Users store and service (frontend logic):** `user.model`, `users.service`, `users.store` (signals, search, sort, page, cancel older request), shown as a bare list on `/admin/users`.
+- Admin sub-menu icons added (`admin-sidebar-icons/*.svg`, mask classes `icon-admin-*` in `styles/icons.css`).
 - **5e (done) Admin page and Users table (screen):** `admin.page` (title, breadcrumb, sub-menu, nested outlet) and `users.page` with search, sortable Username, View buttons.
 - **5f (done) Page size and paging (screen):** the "Show" dropdown and Previous / Next.
 

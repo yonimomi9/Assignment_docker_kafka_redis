@@ -22,6 +22,7 @@
 .item {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: 26px;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
@@ -31,6 +32,12 @@
   font-weight: var(--font-weight-medium);
   text-decoration: none;
   white-space: nowrap;
+}
+
+/* Same size for every icon. It takes the text color: dark, white on the active item. */
+.item .icon {
+  width: 18px;
+  height: 18px;
 }
 
 .item:hover {

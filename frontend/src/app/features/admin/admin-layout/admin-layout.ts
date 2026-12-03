@@ -5,6 +5,8 @@ import { PageHeader } from '../../../shared/ui/page-header/page-header';
 interface AdminSection {
   label: string;
   path: string;
+  /** The icon class from styles/icons.css. */
+  icon: string;
 }
 
 /**
@@ -20,15 +22,15 @@ interface AdminSection {
 export class AdminLayout {
   /** The sub-menu of the design, with the typos fixed ("Cahce", "KeyCloack"). */
   protected readonly sections: AdminSection[] = [
-    { label: 'Preferences', path: 'preferences' },
-    { label: 'Users', path: 'users' },
-    { label: 'Roles', path: 'roles' },
-    { label: 'Maintenance', path: 'maintenance' },
-    { label: 'ForeScout', path: 'forescout' },
-    { label: 'Policies - ForeScout', path: 'policies' },
-    { label: 'Segments', path: 'segments' },
-    { label: 'KeyCloak', path: 'keycloak' },
-    { label: 'Cache', path: 'cache' },
-    { label: 'Logs', path: 'logs' },
+    { label: 'Preferences', path: 'preferences', icon: 'icon-admin-preferences' },
+    { label: 'Users', path: 'users', icon: 'icon-admin-users' },
+    { label: 'Roles', path: 'roles', icon: 'icon-admin-roles' },
+    { label: 'Maintenance', path: 'maintenance', icon: 'icon-admin-maintenance' },
+    { label: 'ForeScout', path: 'forescout', icon: 'icon-admin-forescout' },
+    { label: 'Policies - ForeScout', path: 'policies', icon: 'icon-admin-policies' },
+    { label: 'Segments', path: 'segments', icon: 'icon-admin-segments' },
+    { label: 'KeyCloak', path: 'keycloak', icon: 'icon-admin-keycloak' },
+    { label: 'Cache', path: 'cache', icon: 'icon-admin-cache' },
+    { label: 'Logs', path: 'logs', icon: 'icon-admin-logs' },
   ];
 }

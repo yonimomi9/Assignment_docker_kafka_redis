@@ -3,7 +3,10 @@
 <div class="layout">
   <nav class="submenu" aria-label="Admin settings">
     @for (s of sections; track s.path) {
-      <a class="item" [routerLink]="['/admin', s.path]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ s.label }}</a>
+      <a class="item" [routerLink]="['/admin', s.path]" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <span class="icon {{ s.icon }}" aria-hidden="true"></span>
+        {{ s.label }}
+      </a>
     }
   </nav>
 

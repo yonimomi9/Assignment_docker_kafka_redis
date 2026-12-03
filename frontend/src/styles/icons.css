@@ -53,3 +53,44 @@
 .icon-edit {
   --icon: url('/images/icons/edit-2.svg');
 }
+
+/* Admin settings sub-menu (04-admin-users.png). */
+.icon-admin-preferences {
+  --icon: url('/images/admin-sidebar-icons/preferences-icon.svg');
+}
+
+.icon-admin-users {
+  --icon: url('/images/admin-sidebar-icons/users-icon.svg');
+}
+
+.icon-admin-roles {
+  --icon: url('/images/admin-sidebar-icons/roles-icon.svg');
+}
+
+.icon-admin-maintenance {
+  --icon: url('/images/admin-sidebar-icons/maintenance-icon.svg');
+}
+
+.icon-admin-forescout {
+  --icon: url('/images/admin-sidebar-icons/forescout-icon.svg');
+}
+
+.icon-admin-policies {
+  --icon: url('/images/admin-sidebar-icons/policies-forescout-icon.svg');
+}
+
+.icon-admin-segments {
+  --icon: url('/images/admin-sidebar-icons/segments-icon.svg');
+}
+
+.icon-admin-keycloak {
+  --icon: url('/images/admin-sidebar-icons/keycloack-icon.svg');
+}
+
+.icon-admin-cache {
+  --icon: url('/images/admin-sidebar-icons/cache-icon.svg');
+}
+
+.icon-admin-logs {
+  --icon: url('/images/admin-sidebar-icons/logs-icon.svg');
+}
