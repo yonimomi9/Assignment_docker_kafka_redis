@@ -76,3 +76,30 @@
     min-height: var(--touch-target);
   }
 }
+
+/* Fixed shell (see shell.css): the layout fills the rest of the height. The sub-menu stays in place
+   and the section (the users card) gets the full height. */
+@media (min-width: 901px) and (min-height: 601px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .submenu {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .section {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}

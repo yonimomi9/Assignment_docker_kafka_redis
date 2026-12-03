@@ -3,8 +3,23 @@
   min-width: 0;
 }
 
+/* The table scrolls inside the card in both directions. Normal page flow: a sensible max height.
+   Fixed shell (wide screens): it fills the card instead (see the @media rule at the end). */
 .scroll {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 70vh;
+  max-height: 70dvh;
+}
+
+/* The header row stays at the top of the scroll area. The line under it is a shadow, because a
+   collapsed border would scroll away with the rows. The rows start under the header, so none is covered. */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--color-border);
 }
 
 table {
@@ -108,5 +123,19 @@ tr.selected td {
   .dots {
     width: var(--touch-target);
     height: var(--touch-target);
+  }
+}
+
+/* Fixed shell (see shell.css): fill the card's free height, scroll inside. */
+@media (min-width: 901px) and (min-height: 601px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
   }
 }

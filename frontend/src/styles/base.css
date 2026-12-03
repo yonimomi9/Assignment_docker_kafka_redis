@@ -4,6 +4,7 @@
 @import './tokens.css';
 @import './breakpoints.css';
 @import './icons.css';
+@import './scrollbar.css';
 
 *,
 *::before,

@@ -1,0 +1,20 @@
+/* Thin blue scrollbar, shared by the stations table, the users table and the message board.
+   Usage: <div class="scroll-blue">. Firefox and new Chromium use the first two lines; older Chromium/Edge use ::-webkit-scrollbar. */
+.scroll-blue {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-primary) transparent;
+}
+
+.scroll-blue::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-blue::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-blue::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 3px;
+}

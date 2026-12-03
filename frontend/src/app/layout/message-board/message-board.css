@@ -5,7 +5,11 @@
 }
 
 .board {
-  min-height: 100%;
+  /* The header and tabs stay fixed; only the list scrolls (see .list). */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
   padding: 20px;
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -44,6 +48,7 @@ h2 {
 }
 
 .tabs {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -71,6 +76,9 @@ h2 {
 }
 
 .list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;

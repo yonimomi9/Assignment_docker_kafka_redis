@@ -20,7 +20,7 @@
   } @else if (store.error()) {
     <p class="empty error" role="alert">{{ store.error() }}</p>
   } @else {
-    <ul class="list">
+    <ul class="list scroll-blue">
       @for (m of store.messages(); track m.id) {
         <li class="row">
           <span class="tile" [class]="look[m.type].tile">

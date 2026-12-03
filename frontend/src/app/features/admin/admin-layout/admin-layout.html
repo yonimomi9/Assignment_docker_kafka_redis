@@ -1,7 +1,7 @@
 <app-page-header title="Admin settings" />
 
 <div class="layout">
-  <nav class="submenu" aria-label="Admin settings">
+  <nav class="submenu scroll-blue" aria-label="Admin settings">
     @for (s of sections; track s.path) {
       <a class="item" [routerLink]="['/admin', s.path]" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="icon {{ s.icon }}" aria-hidden="true"></span>

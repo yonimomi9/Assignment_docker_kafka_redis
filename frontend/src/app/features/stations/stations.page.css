@@ -81,3 +81,28 @@
 app-release-bar {
   margin-top: var(--space-4);
 }
+
+/* Fixed shell (see shell.css): the card fills the rest of the height. Only the table scrolls,
+   the toolbar and the release bar stay in place. */
+@media (min-width: 901px) and (min-height: 601px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  app-stations-table {
+    flex: 1;
+    min-height: 0;
+  }
+
+  app-release-bar {
+    flex: none;
+  }
+}

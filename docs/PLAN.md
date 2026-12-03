@@ -234,4 +234,5 @@ Kept
 Out of scope: no design (dropped)
 - Basic pages for Home, Tasks and each Admin section: the existing stub pages stay as they are, nothing more is built.
 - "Layout polish" (shared grid, board aligned with the card, sticky header and thin scrollbar, reserved footer, short-window behaviour): dropped. If one small fix is needed to make a built screen usable, it is done on its own and kept minimal.
+- **Layout polish (done):** fixed shell on wide screens (901px+ wide and 601px+ tall); the Stations and Users cards fill the height and only the table scrolls (sticky header, shared thin blue `.scroll-blue` scrollbar); the release bar and pager stay visible; the board list scrolls inside; smaller screens use normal page flow with a sticky top bar.
 - The menu-label typos are already fixed.

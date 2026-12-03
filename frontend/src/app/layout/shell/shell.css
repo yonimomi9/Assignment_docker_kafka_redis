@@ -35,8 +35,35 @@
   gap: var(--space-4);
 }
 
+/* When the page scrolls (narrow or short windows), the top bar stays at the top. The background strip
+   above it covers the gutter, so rows never show through the gap. In the fixed shell nothing scrolls,
+   so this has no effect there. It sits under the drawer, the board overlay and the backdrop. */
+app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin-top: calc(-1 * var(--gutter));
+  padding-top: var(--gutter);
+  background: var(--color-bg);
+}
+
 .backdrop {
   display: none;
+}
+
+/* Wide and tall enough: the shell is fixed to the window. The top bar, sidebar and board stay in place,
+   the page does not scroll, and each page's card fills the rest and scrolls inside itself.
+   Smaller screens keep the normal page flow (the page scrolls). Same numbers as styles/breakpoints.css. */
+@media (min-width: 901px) and (min-height: 601px) {
+  .shell {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .content {
+    min-height: 0;
+  }
 }
 
 /* medium (900px, see styles/breakpoints.css): the sidebar becomes a drawer, the board covers the page */
@@ -52,7 +79,6 @@
 
 @media (max-width: 600px) {
   .main {
-    padding: var(--space-2);
-    gap: var(--space-2);
+    --gutter: var(--space-2);
   }
 }
