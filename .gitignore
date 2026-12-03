@@ -230,3 +230,4 @@ obj/
 # Created at runtime by the seeder
 backend/Dashop.Api/Data/users.json
 backend/Dashop.Api/Data/stations.json
+backend/Dashop.Api/Data/messages.json

@@ -412,6 +412,31 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### "Remove the last Admin" cannot be shown here: the only Admin is always the one calling (request 60 answers first).
 ### It is covered by the test The_last_admin_cannot_be_removed.
 
+### Message board (Stage 7a). Any logged-in user. Run the Admin (or Operator) login first.
+
+### 70. Messages, default limit 50: expect 200 and a list, newest first: [{id, type, text, createdAt}, ...]
+GET {{Dashop_Api_HostAddress}}/api/messages
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 71. Only the newest 2: expect 200 and 2 messages
+GET {{Dashop_Api_HostAddress}}/api/messages?limit=2
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 72. As Operator (any logged-in user may read): expect 200
+GET {{Dashop_Api_HostAddress}}/api/messages
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+### 73. Bad limit (allowed 1 to 100): expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/messages?limit=0
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 74. Bad limit, too big: expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/messages?limit=101
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 75. Without a token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/messages
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

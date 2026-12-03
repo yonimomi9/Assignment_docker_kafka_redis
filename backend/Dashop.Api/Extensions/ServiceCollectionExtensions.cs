@@ -33,11 +33,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => CreateStore<Station>(sp, "stations.json"));
         services.AddSingleton<IStationRepository, JsonStationRepository>();
         services.AddSingleton<StationsSeeder>();
+        services.AddSingleton(sp => CreateStore<Message>(sp, "messages.json"));
+        services.AddSingleton<IMessageRepository, JsonMessageRepository>();
+        services.AddSingleton<MessagesSeeder>();
 
         // Scoped: one per request.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IStationService, StationService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IMessageService, MessageService>();
 
         return services;
     }

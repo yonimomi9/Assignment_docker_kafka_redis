@@ -60,7 +60,7 @@ The repo may currently contain only the default templates. Stage 0 inspects what
 | POST | /api/users | Admin | `{username, firstName, lastName, email}`; initial password from config |
 | PUT | /api/users/{id} | Admin | same fields; optional `roles` (Admin/Operator); 404 unknown id |
 | DELETE | /api/users/{id} | Admin | 204; cannot delete yourself or the last Admin (409) |
-| GET | /api/messages | any user | `advanced` true/false, newest first |
+| GET | /api/messages | any user | `limit` 1-100 (default 50), newest first -> `[{id, type, text, createdAt}]` |
 
 Rules: email and username are unique (409 otherwise). All routes except login require a JWT (60 minutes).
 
@@ -68,7 +68,7 @@ Rules: email and username are unique (409 otherwise). All routes except login re
 
 - `users.json`: id, username, firstName, lastName, email, passwordHash, roles[], segments[]
 - `stations.json`: id, mac, ip, switchDetails, operatingSystem, faculty, blockType, status (Blocked/Released), releasedUntil
-- `messages.json`: id, type (info/error/success/segment/user/station), text, isAdvanced, createdAt
+- `messages.json`: id, type (StationReleased/StationsBlocked/User), text, createdAt (UTC). At most the newest 200 are kept.
 
 Files are created from sample data on first run by a seeder (each stage seeds its own file). The `faculty` column keeps the name from the design and means the block reason.
 
@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 6 are finished (6a backend, 6b dialogs). Stage 7 (Message board) is next. Update this line when a stage is finished.
+Stages 0 to 6 are finished. Stage 7: 7a (messages backend) is done, 7b (real actions write messages) is next. Update this line when a stage is finished.

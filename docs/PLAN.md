@@ -196,6 +196,14 @@ Verify
 
 **Goal:** the right-hand panel with real messages. Design: the Message board in `02`, `03` and `04` (tabs Messages / Advanced, icon per type, text, time, close button).
 
+Decisions: 3 real types (`StationReleased`, `StationsBlocked`, `User`); segment / error / success rows are placeholders (Rule 10). The Advanced tab renders an empty state only. Any logged-in user reads all messages. The existing laptop and person icons are reused.
+
+Parts
+- **7a (done) Messages backend:** `Message`, `MessageType`, `MessageDto`, `IMessageRepository` + `JsonMessageRepository` (id inside the lock, newest 200 kept), `IMessageService` + `MessageService` (`WriteAsync` never throws), `MessagesController` (`GET /api/messages?limit=`, 1-100, default 50), `MessagesSeeder`.
+- **7b Real actions write messages:** `StationService` (release, expiry) and `UserService` (add, edit, remove) call `IMessageService.WriteAsync` after the action succeeded.
+- **7c Board store and service (frontend logic):** load on open, poll every 10 s while the board is shown.
+- **7d Board look:** tabs, icon tiles, `HH:mm` times.
+
 Backend
 - `Message`, `MessageDto`, `IMessageRepository` + JSON implementation, `IMessageService` + `MessageService`, `MessagesController` (`GET /api/messages?advanced=`).
 - Messages seeder (8 messages like the design).
