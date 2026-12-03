@@ -1,15 +1,17 @@
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { SortButton } from '../../../shared/ui/sort-button/sort-button';
-import { USER_PAGE_SIZES, UserPageSize } from './user.model';
+import { RemoveUserDialog } from './remove-user-dialog/remove-user-dialog';
+import { UserFormDialog } from './user-form-dialog/user-form-dialog';
+import { USER_PAGE_SIZES, UserInput, UserPageSize, UserRow } from './user.model';
 import { UsersStore } from './users.store';
 
 /** Admin settings > Users (04-admin-users.png). Lives inside the admin layout. */
 @Component({
   selector: 'app-users-page',
-  imports: [ReactiveFormsModule, SortButton],
+  imports: [ReactiveFormsModule, SortButton, UserFormDialog, RemoveUserDialog],
   templateUrl: './users.page.html',
   styleUrl: './users.page.css',
   providers: [UsersStore],
@@ -22,6 +24,45 @@ export class UsersPage {
   protected readonly search = new FormControl('', { nonNullable: true });
 
   protected readonly pageSizes = USER_PAGE_SIZES;
+
+  /** Which dialog is open: Add (user null), Edit (a user), Remove (a user), or none. */
+  protected readonly formOpen = signal(false);
+  protected readonly editing = signal<UserRow | null>(null);
+  protected readonly removing = signal<UserRow | null>(null);
+
+  protected openAdd(): void {
+    this.store.resetSaveState();
+    this.editing.set(null);
+    this.formOpen.set(true);
+  }
+
+  protected openEdit(user: UserRow): void {
+    this.store.resetSaveState();
+    this.editing.set(user);
+    this.formOpen.set(true);
+  }
+
+  protected saveUser(input: UserInput): void {
+    const user = this.editing();
+    const done = () => this.formOpen.set(false);
+    if (user) {
+      this.store.updateUser(user.id, input, done);
+    } else {
+      this.store.createUser(input, done);
+    }
+  }
+
+  protected openRemove(user: UserRow): void {
+    this.store.resetSaveState();
+    this.removing.set(user);
+  }
+
+  protected confirmRemove(): void {
+    const user = this.removing();
+    if (user) {
+      this.store.removeUser(user.id, () => this.removing.set(null));
+    }
+  }
 
   /** "11-20 of 23": the rows shown on this page. */
   protected readonly range = computed(() => {

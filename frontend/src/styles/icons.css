@@ -46,6 +46,10 @@
   --icon: url('/images/icons/trash.svg');
 }
 
+.icon-warning {
+  --icon: url('/images/icons/warning-icon.svg');
+}
+
 .icon-edit {
   --icon: url('/images/icons/edit-2.svg');
 }

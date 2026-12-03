@@ -175,7 +175,7 @@ Verify
 
 Parts
 - **6a (done) Backend:** `CreateUserRequest` / `UpdateUserRequest` (Data Annotations, `[AllowedRoles]`), `POST` (201 + Location, initial password from `Seed:InitialPassword`), `PUT` (404), `DELETE` (204). Unique username and email ignoring case (409). Cannot remove yourself, cannot remove or demote the last Admin (409). New id chosen inside the file lock. `NotFoundException` / `ConflictException` mapped to 404 / 409 ProblemDetails by `ExceptionHandlingMiddleware`. Roles are optional in the API (the dialog has no roles field): new users get Operator, an edit keeps the roles.
-- **6b Frontend:** the Add / Edit dialog and the Remove confirm dialog, wired to the store.
+- **6b (done) Frontend:** the Add / Edit dialog (`user-form-dialog`) and the Remove dialog (`remove-user-dialog`), native `<dialog>` with `showModal()`, wired to the store (`createUser`, `updateUser`, `removeUser`, `saving`, `saveError`, `fieldErrors`). Both live in `features/admin/users/` (only one page uses them).
 
 Backend
 - `UserRequest` with validation. `POST`, `PUT`, `DELETE` in the service and controller. Unique email and username (409). Cannot delete the logged-in user. New users get the initial password from config (hashed).
@@ -217,6 +217,7 @@ Verify
 
 Kept
 - Backend: review error responses (consistent ProblemDetails) and add a short `README.md` with run steps and demo credentials.
+- Tests stay on the user's machine only and are not submitted (do this at the very end, not before): add the test project (`backend/Dashop.Api.Tests/`) and the frontend specs (`frontend/src/**/*.spec.ts`) to `.gitignore`, run `git rm -r --cached` on them, and remove the test project from `Dashop.slnx` so the solution still builds without it. Keep running the backend tests by project path: `dotnet test backend/Dashop.Api.Tests/Dashop.Api.Tests.csproj`.
 - Loading, empty and error states only on the screens we built (Users table; Stations already has them).
 - Full walkthrough in the order: login, stations, release, released tab, users add / edit / remove, message board, logout. Report anything that does not match the designs. Browser check at 1440 / 768 / 360 only.
 

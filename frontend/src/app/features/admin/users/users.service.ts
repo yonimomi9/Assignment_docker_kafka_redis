@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PagedUsers, UsersQuery } from './user.model';
+import { PagedUsers, UserInput, UserRow, UsersQuery } from './user.model';
 
 /** HTTP only. The auth interceptor adds the token. */
 @Injectable({ providedIn: 'root' })
@@ -28,5 +28,20 @@ export class UsersService {
       params = params.set('pageSize', query.pageSize);
     }
     return this.http.get<PagedUsers>('/api/users', { params });
+  }
+
+  /** POST /api/users. The server gives the new user the initial password. */
+  createUser(input: UserInput): Observable<UserRow> {
+    return this.http.post<UserRow>('/api/users', input);
+  }
+
+  /** PUT /api/users/{id}. Roles are not sent, so the server keeps them. */
+  updateUser(id: number, input: UserInput): Observable<UserRow> {
+    return this.http.put<UserRow>(`/api/users/${id}`, input);
+  }
+
+  /** DELETE /api/users/{id}. */
+  removeUser(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/users/${id}`);
   }
 }

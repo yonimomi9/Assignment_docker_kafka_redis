@@ -120,7 +120,7 @@ The user is a student who wants to **understand, check and see** every step. Rul
 9. **Priority: structure over pixels.** The goal is a correct fullstack structure and a real client-server integration (layers, DI, API, JSON data), not a pixel-perfect UI. Match the Figma screens reasonably (layout, colors, fonts, main spacing) with the values we already have. Do not measure PNGs element by element and do not fix small pixel differences. Spend the effort on the backend/frontend flow of each stage and on verifying it end to end. Keep the final report short: what was built, what to check, what is missing.
 10. **Scope: only screens with a real design.** Implement only what has a design in `docs/design/*.png` (01-login to 06-remove-user). Screens, tabs, menu items or dialogs without a design there are NOT implemented. Keep the existing stub pages and sidebar items as they are, and build no more.
 11. **Focus: logic first.** Spend less effort on design and frontend polish and more on logic, structure and the client-server flow. A reasonable match to the design is enough: no extra pixel work, no extra width checks beyond 1440 / 768 / 360, no new visual components unless the screen needs them.
-12. **Tests: only where a mistake is costly.** Automated tests are not needed for submission, so do not write new tests by default. Write a new test only for a risky server-side rule (permissions, validation, duplicate checks), and keep it short. No new specs for components, styling, simple HTTP services or stores. Existing tests stay and keep running (`dotnet test`, `ng test`) to catch regressions; if one fails because of a change, fix it. No "break the code on purpose" checks and no real-browser pass for every part, unless the user asks. Keep reports short.
+12. **Tests: no new tests.** Automated tests are not needed for submission, so write NO new automated tests at all (not even short ones for risky rules). Existing tests stay and keep running (`dotnet test`, `ng test`) to catch regressions; if one fails because of a change, fix it. No "break the code on purpose" checks and no real-browser pass for every part, unless the user asks. Keep reports short. (Stage 8 removes the tests from the submitted repo; see `docs/PLAN.md`.)
 13. Code, identifiers, commit messages and comments are in English. Explanations to the user are in simple, short English (the user's terminal cannot render Hebrew, so never write Hebrew in chat).
 
 ## Commands
@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 5 are finished. Stage 6: 6a (create, update, remove on the backend) is done, 6b (the dialogs in the frontend) is next. Update this line when a stage is finished.
+Stages 0 to 6 are finished (6a backend, 6b dialogs). Stage 7 (Message board) is next. Update this line when a stage is finished.

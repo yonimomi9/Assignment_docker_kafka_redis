@@ -23,6 +23,17 @@ export interface UsersQuery {
   pageSize?: UserPageSize;
 }
 
+/** The fields of the Add / Edit dialog (05-edit-user.png). Roles and segments are not edited (no design). */
+export interface UserInput {
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+/** Field errors from the server, keyed by the form field name (username, firstName, lastName, email). */
+export type UserFieldErrors = Partial<Record<keyof UserInput, string>>;
+
 /** Answer of GET /api/users. totalCount counts every match, on all pages. */
 export interface PagedUsers {
   items: UserRow[];

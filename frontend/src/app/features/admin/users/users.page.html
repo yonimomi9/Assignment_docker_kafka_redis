@@ -17,8 +17,7 @@
       [maxlength]="maxSearchLength"
       [formControl]="search"
     />
-    <!-- Stage 6: opens the Add user dialog. -->
-    <button type="button" class="add">
+    <button type="button" class="add" (click)="openAdd()">
       <span class="icon icon-add-user" aria-hidden="true"></span>
       Add user
     </button>
@@ -61,11 +60,10 @@
               <td><button type="button" class="view" [attr.aria-label]="'View roles of ' + user.username">View</button></td>
               <td><button type="button" class="view" [attr.aria-label]="'View segments of ' + user.username">View</button></td>
               <td class="actions">
-                <!-- Stage 6: Remove (confirm dialog) and Edit (user dialog). -->
-                <button type="button" class="icon-button" [attr.aria-label]="'Remove ' + user.username">
+                <button type="button" class="icon-button" [attr.aria-label]="'Remove ' + user.username" (click)="openRemove(user)">
                   <span class="icon icon-trash" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="icon-button" [attr.aria-label]="'Edit ' + user.username">
+                <button type="button" class="icon-button" [attr.aria-label]="'Edit ' + user.username" (click)="openEdit(user)">
                   <span class="icon icon-edit" aria-hidden="true"></span>
                 </button>
               </td>
@@ -103,3 +101,22 @@
     }
   }
 </section>
+
+<app-user-form-dialog
+  [open]="formOpen()"
+  [user]="editing()"
+  [saving]="store.saving()"
+  [error]="store.saveError()"
+  [fieldErrors]="store.fieldErrors()"
+  (save)="saveUser($event)"
+  (closed)="formOpen.set(false)"
+/>
+
+<app-remove-user-dialog
+  [open]="removing() !== null"
+  [username]="removing()?.username ?? ''"
+  [busy]="store.saving()"
+  [error]="store.saveError()"
+  (confirmed)="confirmRemove()"
+  (closed)="removing.set(null)"
+/>
