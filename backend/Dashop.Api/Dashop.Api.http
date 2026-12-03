@@ -231,6 +231,61 @@ Content-Type: application/json
   "hours": 1
 }
 
+### Users (Stage 5c). Admin only. Both logins use the seed password from appsettings.json (Seed:InitialPassword).
+
+### Login as Operator (for the 403 request below)
+# @name operatorLogin
+POST {{Dashop_Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "operator@dashop.local",
+  "password": "Dashop123!"
+}
+
+### 40. Users as Admin, defaults: expect 200 {items, totalCount: 8, page: 1, pageSize: 50}, username ascending, no passwordHash
+GET {{Dashop_Api_HostAddress}}/api/users
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 41. Search (username, first name or last name, any case): expect 200 and only Dana Levi (totalCount 1)
+GET {{Dashop_Api_HostAddress}}/api/users?search=levi
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 42. Sort username descending: expect 200, yossi first
+GET {{Dashop_Api_HostAddress}}/api/users?sortBy=username&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 43. Page 1 with pageSize 10: expect 200, 8 items (all users fit), totalCount 8
+GET {{Dashop_Api_HostAddress}}/api/users?page=1&pageSize=10
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 44. Page 2 with pageSize 10 (beyond the end with 8 users): expect 200, items [], totalCount 8, page 2
+GET {{Dashop_Api_HostAddress}}/api/users?page=2&pageSize=10
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 45. A page far beyond the end: expect 200, items [], totalCount 8
+GET {{Dashop_Api_HostAddress}}/api/users?page=99
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 46. Invalid sortBy (only username can be sorted): expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/users?sortBy=email
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 47. page=0: expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/users?page=0
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 48. pageSize=7 (allowed: 10, 25, 50, 100): expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/users?pageSize=7
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 49. As Operator: expect 403 with an application/problem+json body
+GET {{Dashop_Api_HostAddress}}/api/users
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+### 50. Without a token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/users
+
 ### OpenAPI document (Development only)
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

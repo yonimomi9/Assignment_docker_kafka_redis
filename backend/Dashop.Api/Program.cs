@@ -35,3 +35,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Lets the integration tests (WebApplicationFactory<Program>) start this exact app.
+public partial class Program;
