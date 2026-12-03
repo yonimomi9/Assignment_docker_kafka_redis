@@ -56,7 +56,7 @@ The repo may currently contain only the default templates. Stage 0 inspects what
 | POST | /api/auth/login | public | `{email, password}` -> `{token, expiresAt, user}`; 401 on failure |
 | GET | /api/stations | any user | `status` (Blocked/Released), `search`, `sortBy`, `sortDir` |
 | POST | /api/stations/release | any user | `{ids, hours}` hours is 1 or 10; works on Blocked and Released (renews) |
-| GET | /api/users | Admin | `search`, `sortBy`, `sortDir`, `page`, `pageSize` -> `{items, total, page, pageSize}` |
+| GET | /api/users | Admin | `search`, `sortBy`, `sortDir`, `page`, `pageSize` -> `{items, totalCount, page, pageSize}`; pageSize 10/25/50/100 (default 50); sortBy only `username` |
 | POST | /api/users | Admin | `{username, firstName, lastName, email}`; initial password from config |
 | PUT | /api/users/{id} | Admin | same fields |
 | DELETE | /api/users/{id} | Admin | 204; cannot delete yourself |
@@ -142,4 +142,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 4 are finished. Stage 5: part 5a (roles on the server) is done, 5b is next. Update this line when a stage is finished.
+Stages 0 to 4 are finished. Stage 5: parts 5a (roles on the server) and 5b (users list logic) are done, 5c (the endpoint) is next. Update this line when a stage is finished.

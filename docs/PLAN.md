@@ -148,7 +148,7 @@ Roles: only **Admin** and **Operator** exist. **No Viewer** (decision: it is not
 
 Order of work inside Stage 5 (one part at a time, logic first)
 - **5a (done) Roles on the server:** `Roles` constants (`Roles.Admin`, `Roles.Operator`) used by the seeder; a 403 handler (`ProblemDetailsAuthorizationHandler`) so a failed role check returns ProblemDetails; one `isAdmin` helper in the frontend (`core/auth/roles.ts`) used by `adminGuard` and the sidebar. A test-project-only endpoint checks the 403 shape with the real pipeline.
-- **5b Users list, backend logic:** `IUserRepository.GetAllAsync`, `User.Matches`, `UserSortOptions`, `PagedResult<T>`, `IUserService` + `UserService` (search, sort, paging), tests.
+- **5b (done) Users list, backend logic:** `IUserRepository.GetAllAsync`, `User.Matches`, `UserSortOptions`, `PagedResult<T>`, `IUserService` + `UserService` (search, sort, paging), tests.
 - **5c Users endpoint:** `GET /api/users` with `[Authorize(Roles = Roles.Admin)]`, query validation (400), `.http` requests, and the Operator-gets-403 test.
 - **5d Users store and service (frontend logic):** `user.model`, `users.service`, `users.store` (signals, search, sort, page, refresh, cancel older request).
 - **5e Admin page and Users table (screen):** `admin.page` (title, breadcrumb, sub-menu, nested outlet) and `users.page` with search, sortable Username, View buttons.
@@ -164,7 +164,7 @@ Frontend
 
 Verify
 - Verified at 1440, 768 and 360px wide (see "Responsive rules" in `CLAUDE.md`).
-- CLI: as Admin the list returns `items` and `total`; as Operator the same call returns 403 (ProblemDetails).
+- CLI: as Admin the list returns `items` and `totalCount`; as Operator the same call returns 403 (ProblemDetails).
 - Visual: compare with `04-admin-users.png`. Search, sort and page size work.
 
 ---

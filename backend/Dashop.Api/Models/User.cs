@@ -37,4 +37,22 @@ public sealed class User
 
     public bool HasRole(string role) =>
         Roles.Contains(role, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when the search text is empty, or when one of the text columns shown in the users table
+    /// (Username, First name, Last name) contains it, ignoring upper/lower case.
+    /// </summary>
+    public bool Matches(string? term)
+    {
+        var text = term?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return true;
+        }
+
+        return Contains(Username, text) || Contains(FirstName, text) || Contains(LastName, text);
+    }
+
+    private static bool Contains(string value, string text) =>
+        value.Contains(text, StringComparison.OrdinalIgnoreCase);
 }

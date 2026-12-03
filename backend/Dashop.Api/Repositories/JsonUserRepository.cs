@@ -18,4 +18,7 @@ public sealed class JsonUserRepository : IUserRepository
         var users = await _store.ReadAllAsync(ct);
         return users.FirstOrDefault(u => u.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
     }
+
+    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) =>
+        await _store.ReadAllAsync(ct);
 }

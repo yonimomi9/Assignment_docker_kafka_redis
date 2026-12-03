@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         // Scoped: one per request.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IStationService, StationService>();
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }
