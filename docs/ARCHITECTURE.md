@@ -108,7 +108,7 @@ backend/
 | Dtos | מה שעובר ברשת. הישויות לעולם לא יוצאות מה-API, וה-password hash לא נשלח | הפרדה בין חוזה ל-model |
 | Infrastructure | <span dir="ltr">JsonFileStore\<T\> (קריאה וכתיבה בטוחה של קובץ), הצפנת סיסמאות, אפשרויות הגדרה | שימוש חוזר |
 
-**שירות משותף:** <span dir="ltr">IMessageService משמש גם את <span dir="ltr">StationService ("1 Station released") וגם את <span dir="ltr">UserService (הוספה, עריכה, מחיקה). כך לוח ההודעות מתמלא מפעולות אמיתיות.
+**לוח ההודעות לקריאה בלבד:** ההודעות הן נתוני דוגמה שה-seeder כותב בהפעלה הראשונה (8 הודעות, 6 סוגים). שום פעולה לא כותבת הודעות חדשות. ל-<span dir="ltr">IMessageService</span> יש <span dir="ltr">WriteAsync</span>, אבל אף שירות לא קורא לו.
 
 ## 5.3 רישום ה-Dependency Injection
 
@@ -135,7 +135,7 @@ backend/
 | POST | /api/users | username, firstName, lastName, email | המשתמש שנוצר |
 | PUT | /api/users/{id} | אותם שדות | המשתמש המעודכן |
 | DELETE | /api/users/{id} | | 204 |
-| GET | /api/messages | advanced (true/false) | רשימת הודעות, החדשה ראשונה |
+| GET | /api/messages | limit (1-100, ברירת מחדל 50) | רשימת הודעות, החדשה ראשונה |
 
 - **חסימה חוזרת:** בכל <span dir="ltr">GET /api/stations תחנה ששחרורה פג חוזרת ל-Blocked ונשמרת בקובץ. אין תהליך רקע.
 
@@ -162,7 +162,7 @@ frontend/
         │   ├── stations/                stations.page, stations.service, stations.store, station.model,
         │   │                            components/ (stations-table, refresh-control, column-picker, release-bar, row-menu)
         │   ├── admin/                   admin.page, users/ (users.page, users.service, user-form.dialog, user.model), sections/
-        │   ├── messages/                message-board, messages.service, message.model
+        │   (לוח ההודעות נמצא ב-layout/message-board: message-board, message-board.store, messages.service, message.model)
         │   ├── home/  tasks/            basic pages
         └── shared/                      ui/ (dialog, confirm-dialog, tabs, search-input, page-header, card), pipes/countdown.pipe
 ```
@@ -200,7 +200,7 @@ frontend/
 |---------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | users.json | id, username, firstName, lastName, email, passwordHash, roles (רשימה), segments (רשימה) |
 | stations.json | id, mac, ip, switchDetails, operatingSystem, faculty, blockType, status (Blocked / Released), releasedUntil |
-| messages.json | id, type (info / error / success / segment / user / station), text, isAdvanced, createdAt |
+| messages.json | id, type (StationReleased / StationsBlocked / User / Segment / Error / Success), text, createdAt (UTC) |
 
 שמות השדות ב-camelCase, זהים בשרת ובלקוח. בהפעלה ראשונה הקבצים נוצרים מנתוני דוגמה (כ-25 תחנות, 8 משתמשים, 8 הודעות).
 
@@ -217,7 +217,7 @@ frontend/
 | 4. Stations Released | עמודת Release time, שחרור מחדש | חסימה חוזרת בקריאה | תחנה חוזרת ל-Blocked |
 | 5. Users – רשימה | טבלה, חיפוש, מיון, Show, כפתורי View | UsersController (GET) | חיפוש ועימוד |
 | 6. Users – פעולות | Add, Edit, Remove, אישור מחיקה | POST, PUT, DELETE, ולידציה | שינוי נשמר בקובץ |
-| 7. Message board | פאנל, לשוניות, Hide board | MessagesController, כתיבת הודעות מהפעולות | פעולה יוצרת הודעה |
+| 7. Message board | פאנל, לשוניות, Hide board | MessagesController, הודעות דוגמה מה-seeder (לקריאה בלבד) | הלוח מציג את 8 הודעות הדוגמה |
 | 8. גימור | עמודים בסיסיים, מצבי טעינה ושגיאה | בדיקת שגיאות | מעבר מלא על כל המסכים |
 
 # 9. פקודות עיקריות
@@ -247,7 +247,7 @@ npm start (ng serve with the proxy) # http://localhost:4200
 | הרשאות | תפקיד Admin פותח את Admin settings. משתמש בלי Admin רואה רק Stations |
 | Add user | אותם ארבעה שדות כמו Edit user. סיסמה התחלתית מוגדרת ב-appsettings (לדמו) |
 | כפתורי View (Roles, Segments) | חלון קטן שמציג את הרשימה מתוך אובייקט המשתמש. בלי endpoint נפרד |
-| Advanced בלוח ההודעות | הודעות שמסומנות isAdvanced. ב-Messages מוצגות האחרות |
+| Advanced בלוח ההודעות | הלשונית מוצגת ומראה "No messages". כל ההודעות מוצגות בלשונית Messages |
 | תפריט "..." בשורת תחנה | שחרור של תחנה בודדת לשעה או ל-10 שעות |
 | הרחבת שורה (חץ) | הצגת כל שדות התחנה בשורה מורחבת |
 | Language | כפתור מוצג לפי העיצוב. החלפת שפה אינה בהיקף |

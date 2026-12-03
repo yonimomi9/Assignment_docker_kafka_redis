@@ -1,10 +1,14 @@
 @Dashop_Api_HostAddress = http://localhost:5080
 
-### Health check (Stage 0)
-GET {{Dashop_Api_HostAddress}}/api/health
-Accept: application/json
+# Runnable top to bottom. Start the API first (dotnet run in backend/Dashop.Api).
+# Requests 1 and 2 save the Admin and Operator tokens; every later request uses them.
+# To start from fresh sample data: stop the API, delete the Data/*.json files, start the API again.
 
-### Login as Admin (Stage 1)
+############################################################
+### AUTH
+############################################################
+
+### 1. Login as Admin: expect 200 {token, expiresAt, user}
 # @name login
 POST {{Dashop_Api_HostAddress}}/api/auth/login
 Content-Type: application/json
@@ -14,226 +18,7 @@ Content-Type: application/json
   "password": "Dashop123!"
 }
 
-### Login with a wrong password: expect 401
-POST {{Dashop_Api_HostAddress}}/api/auth/login
-Content-Type: application/json
-
-{
-  "email": "israelisrael@gmail.com",
-  "password": "wrong"
-}
-
-### Protected call WITHOUT a token: expect 401 (temporary endpoint)
-GET {{Dashop_Api_HostAddress}}/api/health/secure
-
-### Protected call WITH the token from the Admin login above: expect 200
-GET {{Dashop_Api_HostAddress}}/api/health/secure
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Stations (Stage 3b). Run the Admin login above first, so {{login}} has a token.
-
-### 1. All stations, with the token: expect 200 and a JSON list of 25
-GET {{Dashop_Api_HostAddress}}/api/stations
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 2. Only Blocked stations: expect 200, every item has "status": "Blocked"
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 3. Only Released stations: expect 200, every item has "status": "Released"
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 4. A wrong status value: expect 400 with a ProblemDetails body
-GET {{Dashop_Api_HostAddress}}/api/stations?status=abc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 5. WITHOUT a token: expect 401
-GET {{Dashop_Api_HostAddress}}/api/stations
-
-### Search (Stage 3f-1). Run the Admin login above first.
-
-### 6. Search found: expect 200 and only stations that have "fingerprint" in a field (any upper/lower case)
-GET {{Dashop_Api_HostAddress}}/api/stations?search=fingerprint
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 7. Status and search together: expect 200, only Blocked stations with "acl"
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 8. Search not found: expect 200 and an empty list []
-GET {{Dashop_Api_HostAddress}}/api/stations?search=zzzzzz
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 9. Empty search: expect 200 and all 25 stations (same as no search)
-GET {{Dashop_Api_HostAddress}}/api/stations?search=
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 10. Search too long (more than 100 characters): expect 400 with a ProblemDetails body
-GET {{Dashop_Api_HostAddress}}/api/stations?search=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Sorting (Stage 3f-2). Run the Admin login above first.
-
-### 11. No sort given: expect 200, sorted by mac ascending (the default)
-GET {{Dashop_Api_HostAddress}}/api/stations
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 12. Sort by mac ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=mac&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 13. Sort by ip ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 14. Sort by switchDetails ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=switchDetails&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 15. Sort by operatingSystem ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=operatingSystem&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 16. Sort by faculty ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=faculty&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 17. Sort by blockType ascending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=blockType&sortDir=asc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 18. IP descending: expect 200, numeric order (the highest address first, so 10.20.0.11 comes before 10.20.0.2)
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=desc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 19. Block type descending: expect 200
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=blockType&sortDir=desc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 20. Status + search + sort together: expect 200, Blocked stations with "acl", IP descending
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl&sortBy=ip&sortDir=desc
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 21. Invalid sortBy: expect 400 with a ProblemDetails body
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=status
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 22. Invalid sortDir: expect 400 with a ProblemDetails body
-GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=up
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Release (Stage 3g-1). Run the Admin login above first. Run these in order. To start again, delete Data/stations.json and restart the API.
-
-### 23. Release 2 Blocked stations for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]}
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [1, 2],
-  "hours": 1
-}
-
-### 24. The same two again for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]} (already Released, so they are renewed: the end time is moved to now + 1 hour)
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [1, 2],
-  "hours": 1
-}
-
-### 25. One Blocked, one unknown id: expect 200 {"releasedCount":1,"skippedIds":[9999]}; duplicate ids are counted once (only unknown ids are skipped)
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [3, 3, 9999],
-  "hours": 10
-}
-
-### 26. Empty ids: expect 400 with a ProblemDetails body
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [],
-  "hours": 1
-}
-
-### 27. Bad hours (only 1 or 10 are allowed): expect 400 with a ProblemDetails body
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [4],
-  "hours": 5
-}
-
-### 28. No body fields at all: expect 400
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{}
-
-### 29. Released stations: expect 200, stations 1, 2 (about +1 hour from request 24) and 3 (about +10 hours) with a releasedUntil in the future
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Renewing a release (Stage 4a). A release means "exactly this long from now". Run 31, then 32, then 33 in order (stations 1 and 2 are already Released from the requests above, which is fine).
-
-### 31. Release ids 1 and 2 for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]}
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [1, 2],
-  "hours": 1
-}
-
-### 32. The same ids for 10 hours (renew): expect 200 {"releasedCount":2,"skippedIds":[]}. The end time moves from about +1 hour to about +10 hours
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [1, 2],
-  "hours": 10
-}
-
-### 33. Released stations: expect stations 1 and 2 with a releasedUntil about 10 hours from now (now + 10 h, not the old end time + 10 h)
-GET {{Dashop_Api_HostAddress}}/api/stations?status=Released&sortBy=mac
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 34. Renew shorter on purpose: ids 1 and 2 for 1 hour again: expect 200 {"releasedCount":2,"skippedIds":[]}. The end time moves back to about +1 hour
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "ids": [1, 2],
-  "hours": 1
-}
-
-### 30. Release WITHOUT a token: expect 401
-POST {{Dashop_Api_HostAddress}}/api/stations/release
-Content-Type: application/json
-
-{
-  "ids": [5],
-  "hours": 1
-}
-
-### Users (Stage 5c). Admin only. Both logins use the seed password from appsettings.json (Seed:InitialPassword).
-
-### Login as Operator (for the 403 request below)
+### 2. Login as Operator (no access to Admin settings): expect 200
 # @name operatorLogin
 POST {{Dashop_Api_HostAddress}}/api/auth/login
 Content-Type: application/json
@@ -243,53 +28,176 @@ Content-Type: application/json
   "password": "Dashop123!"
 }
 
-### 40. Users as Admin, defaults: expect 200 {items, totalCount: 8, page: 1, pageSize: 50}, username ascending, no passwordHash
+### 3. Wrong password: expect 401 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "israelisrael@gmail.com",
+  "password": "wrong"
+}
+
+### 4. A protected call WITHOUT a token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/stations
+
+############################################################
+### STATIONS: list, filter, search, sort (any logged-in user)
+############################################################
+
+### 5. All stations: expect 200 and a list of 25
+GET {{Dashop_Api_HostAddress}}/api/stations
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 6. Only Blocked: expect 200, every item has "status": "Blocked"
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 7. Only Released: expect 200, every item has "status": "Released" and a future releasedUntil
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Released
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 8. Wrong status value: expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/stations?status=abc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 9. Search (any field, any case): expect 200, only stations with "fingerprint" in a field
+GET {{Dashop_Api_HostAddress}}/api/stations?search=fingerprint
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 10. Status and search together: expect 200, only Blocked stations with "acl"
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 11. Search with no match: expect 200 and []
+GET {{Dashop_Api_HostAddress}}/api/stations?search=zzzzzz
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 12. Search too long (more than 100 characters): expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/stations?search=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 13. Sort by ip descending: expect 200, numeric order (10.20.0.11 before 10.20.0.2)
+### Other sortBy values: mac (default), switchDetails, operatingSystem, faculty, blockType. sortDir: asc or desc.
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 14. Status + search + sort together: expect 200, Blocked stations with "acl", ip descending
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Blocked&search=acl&sortBy=ip&sortDir=desc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 15. Invalid sortBy: expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=status
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 16. Invalid sortDir: expect 400 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/stations?sortBy=ip&sortDir=up
+Authorization: Bearer {{login.response.body.$.token}}
+
+############################################################
+### STATIONS: release and renew (any logged-in user). Run in order.
+### A release always means "this many hours from now", also for a station that is already Released.
+############################################################
+
+### 17. Release stations 1 and 2 for 1 hour: expect 200 {"releasedCount":2,"skippedIds":[]}
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 1
+}
+
+### 18. Renew the same two for 10 hours: expect 200 {"releasedCount":2,"skippedIds":[]}
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [1, 2],
+  "hours": 10
+}
+
+### 19. Released stations: expect 1 and 2 with a releasedUntil about 10 hours from now (now + 10 h, not old end + 10 h)
+GET {{Dashop_Api_HostAddress}}/api/stations?status=Released&sortBy=mac
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 20. A known id, a duplicate and an unknown id: expect 200 {"releasedCount":1,"skippedIds":[9999]}
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [3, 3, 9999],
+  "hours": 10
+}
+
+### 21. Empty ids: expect 400 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [],
+  "hours": 1
+}
+
+### 22. Bad hours (only 1 or 10): expect 400 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "ids": [4],
+  "hours": 5
+}
+
+### 23. Release without a token: expect 401
+POST {{Dashop_Api_HostAddress}}/api/stations/release
+Content-Type: application/json
+
+{
+  "ids": [5],
+  "hours": 1
+}
+
+############################################################
+### USERS: list (Admin only). The seed has 8 users.
+############################################################
+
+### 24. Defaults: expect 200 {items, totalCount: 8, page: 1, pageSize: 50}, username ascending, no passwordHash
 GET {{Dashop_Api_HostAddress}}/api/users
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 41. Search (username, first name or last name, any case): expect 200 and only Dana Levi (totalCount 1)
+### 25. Search (username, first or last name, any case): expect 200, only Dana Levi (totalCount 1)
 GET {{Dashop_Api_HostAddress}}/api/users?search=levi
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 42. Sort username descending: expect 200, yossi first
+### 26. Sort username descending: expect 200, yossi first
 GET {{Dashop_Api_HostAddress}}/api/users?sortBy=username&sortDir=desc
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 43. Page 1 with pageSize 10: expect 200, 8 items (all users fit), totalCount 8
-GET {{Dashop_Api_HostAddress}}/api/users?page=1&pageSize=10
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 44. Page 2 with pageSize 10 (beyond the end with 8 users): expect 200, items [], totalCount 8, page 2
+### 27. Page 2 with pageSize 10 (past the end): expect 200, items [], totalCount 8, page 2
 GET {{Dashop_Api_HostAddress}}/api/users?page=2&pageSize=10
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 45. A page far beyond the end: expect 200, items [], totalCount 8
-GET {{Dashop_Api_HostAddress}}/api/users?page=99
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 46. Invalid sortBy (only username can be sorted): expect 400 ProblemDetails
+### 28. Invalid sortBy (only username): expect 400 ProblemDetails
 GET {{Dashop_Api_HostAddress}}/api/users?sortBy=email
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 47. page=0: expect 400 ProblemDetails
-GET {{Dashop_Api_HostAddress}}/api/users?page=0
-Authorization: Bearer {{login.response.body.$.token}}
-
-### 48. pageSize=7 (allowed: 10, 25, 50, 100): expect 400 ProblemDetails
+### 29. Invalid pageSize (allowed 10, 25, 50, 100): expect 400 ProblemDetails
 GET {{Dashop_Api_HostAddress}}/api/users?pageSize=7
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 49. As Operator: expect 403 with an application/problem+json body
+### 30. As Operator: expect 403 ProblemDetails
 GET {{Dashop_Api_HostAddress}}/api/users
 Authorization: Bearer {{operatorLogin.response.body.$.token}}
 
-### 50. Without a token: expect 401
-GET {{Dashop_Api_HostAddress}}/api/users
+############################################################
+### USERS: create, update, remove (Admin only). Run in order.
+############################################################
 
-### Create, update, remove users (Stage 6a). Admin only. Run the Admin login first, then these in order.
-### To start again: stop the API, delete Data/users.json, start the API (the seeder writes the 8 sample users again).
-
-### 51. Create a user: expect 201, a Location header /api/users/9 and the new user (roles ["Operator"], no password)
+### 31. Create a user: expect 201, a Location header and the new user (roles ["Operator"], no password)
 # @name createUser
 POST {{Dashop_Api_HostAddress}}/api/users
 Content-Type: application/json
@@ -302,7 +210,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "email": "new.user@dashop.local"
 }
 
-### 52. Log in as the new user with the initial password (Seed:InitialPassword): expect 200 and a token
+### 32. Log in as the new user with the initial password (Seed:InitialPassword): expect 200
 POST {{Dashop_Api_HostAddress}}/api/auth/login
 Content-Type: application/json
 
@@ -311,7 +219,7 @@ Content-Type: application/json
   "password": "Dashop123!"
 }
 
-### 53. Duplicate username (other case): expect 409 ProblemDetails
+### 33. Duplicate username (other case): expect 409 ProblemDetails
 POST {{Dashop_Api_HostAddress}}/api/users
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -323,7 +231,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "email": "other.person@dashop.local"
 }
 
-### 54. Duplicate email: expect 409 ProblemDetails
+### 34. Duplicate email: expect 409 ProblemDetails
 POST {{Dashop_Api_HostAddress}}/api/users
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -335,7 +243,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "email": "dana.levi@dashop.local"
 }
 
-### 55. Invalid: empty first name, bad email, unknown role: expect 400 with errors for FirstName, Email and Roles
+### 35. Invalid fields (short username, empty first name, bad email, unknown role): expect 400 with field errors
 POST {{Dashop_Api_HostAddress}}/api/users
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -348,7 +256,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "roles": ["Boss"]
 }
 
-### 56. Update the new user: expect 200 with the new last name
+### 36. Update the new user: expect 200 with the new last name
 PUT {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -360,19 +268,7 @@ Authorization: Bearer {{login.response.body.$.token}}
   "email": "new.user@dashop.local"
 }
 
-### 57. Update a user that does not exist: expect 404 ProblemDetails
-PUT {{Dashop_Api_HostAddress}}/api/users/9999
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{
-  "username": "nobody",
-  "firstName": "No",
-  "lastName": "Body",
-  "email": "nobody@dashop.local"
-}
-
-### 58. Update with another user's email (dana): expect 409 ProblemDetails
+### 37. Update with another user's email: expect 409 ProblemDetails
 PUT {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -384,7 +280,19 @@ Authorization: Bearer {{login.response.body.$.token}}
   "email": "dana.levi@dashop.local"
 }
 
-### 59. Take the Admin role from the only Admin (yourself, id 1): expect 409 "last Admin"
+### 38. Update a user that does not exist: expect 404 ProblemDetails
+PUT {{Dashop_Api_HostAddress}}/api/users/9999
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "username": "nobody",
+  "firstName": "No",
+  "lastName": "Body",
+  "email": "nobody@dashop.local"
+}
+
+### 39. Take the Admin role from the only Admin (yourself, id 1): expect 409 "last Admin"
 PUT {{Dashop_Api_HostAddress}}/api/users/1
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
@@ -397,46 +305,44 @@ Authorization: Bearer {{login.response.body.$.token}}
   "roles": ["Operator"]
 }
 
-### 60. Remove yourself (the Admin, id 1): expect 409 "You cannot remove yourself."
+### 40. Remove yourself: expect 409 "You cannot remove yourself."
+### ("Remove the last Admin" cannot be shown here: the only Admin is always the caller, so this rule answers first.)
 DELETE {{Dashop_Api_HostAddress}}/api/users/1
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 61. Remove the new user: expect 204 (and the line is gone from users.json)
+### 41. Remove the new user: expect 204
 DELETE {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 62. Remove it again (not found any more): expect 404 ProblemDetails
+### 42. Remove it again: expect 404 ProblemDetails
 DELETE {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
-### "Remove the last Admin" cannot be shown here: the only Admin is always the one calling (request 60 answers first).
-### It is covered by the test The_last_admin_cannot_be_removed.
+############################################################
+### MESSAGES (any logged-in user). Read-only: 8 seeded sample messages of 6 types
+### (StationReleased, StationsBlocked, User, Segment, Error, Success). No action writes new ones.
+############################################################
 
-### Message board (Stage 7a). Any logged-in user. Run the Admin (or Operator) login first.
-
-### 70. Messages, default limit 50: expect 200 and a list, newest first: [{id, type, text, createdAt}, ...]
+### 43. Messages, default limit 50: expect 200 and the 8 samples, newest first: [{id, type, text, createdAt}, ...]
 GET {{Dashop_Api_HostAddress}}/api/messages
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 71. Only the newest 2: expect 200 and 2 messages
+### 44. Only the newest 2: expect 200 and 2 messages
 GET {{Dashop_Api_HostAddress}}/api/messages?limit=2
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 72. As Operator (any logged-in user may read): expect 200
+### 45. As Operator: expect 200 (any logged-in user may read)
 GET {{Dashop_Api_HostAddress}}/api/messages
 Authorization: Bearer {{operatorLogin.response.body.$.token}}
 
-### 73. Bad limit (allowed 1 to 100): expect 400 ProblemDetails
+### 46. Bad limit (allowed 1 to 100): expect 400 ProblemDetails
 GET {{Dashop_Api_HostAddress}}/api/messages?limit=0
 Authorization: Bearer {{login.response.body.$.token}}
 
-### 74. Bad limit, too big: expect 400 ProblemDetails
-GET {{Dashop_Api_HostAddress}}/api/messages?limit=101
-Authorization: Bearer {{login.response.body.$.token}}
+############################################################
+### OPENAPI (Development only, no token needed)
+############################################################
 
-### 75. Without a token: expect 401
-GET {{Dashop_Api_HostAddress}}/api/messages
-
-### OpenAPI document (Development only)
+### 47. OpenAPI document: expect 200 and JSON
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

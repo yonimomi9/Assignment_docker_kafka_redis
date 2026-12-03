@@ -32,7 +32,7 @@ Backend
 - Add packages: `Microsoft.AspNetCore.Authentication.JwtBearer`, `BCrypt.Net-Next`.
 - Create the folder skeleton (Controllers, Services, Repositories, Models, Dtos, Infrastructure, Middleware, Extensions, Data).
 - Add `JsonFileStore<T>` (lock, atomic write), `DataOptions` (Data path), `TimeProvider` registration, `ExceptionHandlingMiddleware`, and `ServiceCollectionExtensions`.
-- Add a temporary `GET /api/health` returning `{ "status": "ok" }`.
+- Add a temporary `GET /api/health` returning `{ "status": "ok" }`. (Removed in Stage 8.)
 - Enable the built-in OpenAPI document (`/openapi/v1.json`) in Development.
 - Add `Dashop.Api.http` with the health request (for the VS Code REST Client extension).
 
@@ -230,6 +230,15 @@ Kept
 - Tests stay on the user's machine only and are not submitted (do this at the very end, not before): add the test project (`backend/Dashop.Api.Tests/`) and the frontend specs (`frontend/src/**/*.spec.ts`) to `.gitignore`, run `git rm -r --cached` on them, and remove the test project from `Dashop.slnx` so the solution still builds without it. Keep running the backend tests by project path: `dotnet test backend/Dashop.Api.Tests/Dashop.Api.Tests.csproj`.
 - Loading, empty and error states only on the screens we built (Users table; Stations already has them).
 - Full walkthrough in the order: login, stations, release, released tab, users add / edit / remove, message board, logout. Report anything that does not match the designs. Browser check at 1440 / 768 / 360 only.
+
+Done (Stage 8 fixes)
+- `HealthController` removed (temporary since Stage 0); nothing else used `/api/health`.
+- `Dashop.Api.http` cleaned: grouped (Auth, Stations, Users, Messages, OpenAPI), numbered 1-47, runnable top to bottom.
+- 12 unused images removed from `frontend/public/images` (`sidebar-icons/`, `adduser-button-icon.svg`, the uncropped `message-*.svg` exports).
+- Root `.gitignore` rewritten for this project only (the Python template is gone).
+- `docs/ARCHITECTURE.md`: messages are 6 seeded sample types, the board is read-only, `GET /api/messages?limit=`.
+- Root `README.md` written (run steps, logins, data, architecture, by-design limits, tests); `frontend/README.md` points to it.
+- **Last step, still to do:** remove the tests from the repo (see "Kept" above).
 
 Out of scope: no design (dropped)
 - Basic pages for Home, Tasks and each Admin section: the existing stub pages stay as they are, nothing more is built.

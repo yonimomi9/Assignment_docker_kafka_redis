@@ -143,4 +143,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 7 are finished (Stage 7 in a reduced form: the message board is read-only and shows seeded sample messages). Stage 8 is next. Update this line when a stage is finished.
+Stages 0 to 7 are finished (Stage 7 in a reduced form: the message board is read-only and shows seeded sample messages). Stage 8: the audit, layout polish and all review fixes (README, .http cleanup, health endpoint and unused images removed, .gitignore, ARCHITECTURE.md) are done. The only step left is removing the tests from the repo (see docs/PLAN.md, Stage 8), done last. Update this line when a stage is finished.
