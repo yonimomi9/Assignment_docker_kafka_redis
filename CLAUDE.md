@@ -142,4 +142,4 @@ Admin: `israelisrael@gmail.com` / `Dashop123!`. Operator: `operator@dashop.local
 
 ## Current stage
 
-Stages 0 to 4 are finished (4e done). Stage 5 has not started. Update this line when a stage is finished.
+Stages 0 to 4 are finished. Stage 5: part 5a (roles on the server) is done, 5b is next. Update this line when a stage is finished.

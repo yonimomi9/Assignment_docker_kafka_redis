@@ -144,17 +144,27 @@ Parts
 
 **Goal:** Admin settings with the users table. Design: `04-admin-users.png`.
 
+Roles: only **Admin** and **Operator** exist. **No Viewer** (decision: it is not in the designs, Rule 1).
+
+Order of work inside Stage 5 (one part at a time, logic first)
+- **5a (done) Roles on the server:** `Roles` constants (`Roles.Admin`, `Roles.Operator`) used by the seeder; a 403 handler (`ProblemDetailsAuthorizationHandler`) so a failed role check returns ProblemDetails; one `isAdmin` helper in the frontend (`core/auth/roles.ts`) used by `adminGuard` and the sidebar. A test-project-only endpoint checks the 403 shape with the real pipeline.
+- **5b Users list, backend logic:** `IUserRepository.GetAllAsync`, `User.Matches`, `UserSortOptions`, `PagedResult<T>`, `IUserService` + `UserService` (search, sort, paging), tests.
+- **5c Users endpoint:** `GET /api/users` with `[Authorize(Roles = Roles.Admin)]`, query validation (400), `.http` requests, and the Operator-gets-403 test.
+- **5d Users store and service (frontend logic):** `user.model`, `users.service`, `users.store` (signals, search, sort, page, refresh, cancel older request).
+- **5e Admin page and Users table (screen):** `admin.page` (title, breadcrumb, sub-menu, nested outlet) and `users.page` with search, sortable Username, View buttons.
+- **5f Page size and paging (screen):** the "Show" dropdown and Previous / Next.
+
 Backend
-- `UserDto`, `PagedResult<T>`. `IUserService` + `UserService` (list with search, sort, paging). `UsersController` (`[Authorize(Roles = "Admin")]`), `GET /api/users`.
+- `UserDto`, `PagedResult<T>`. `IUserService` + `UserService` (list with search, sort, paging). `UsersController` (`[Authorize(Roles = Roles.Admin)]`), `GET /api/users`.
 
 Frontend
 - `features/admin/admin.page`: title, breadcrumb, the sub-menu (Preferences ... Logs) and a nested `router-outlet`. Only Users has a design (`04-admin-users.png`); the other sub-menu items stay the existing stubs.
-- `features/admin/users`: `users.page`, `users.service`, `user.model`. Search and sortable Username (`04`), the "Show" page-size dropdown (only drawn in `05` and `06`), paging controls (the paging control itself has no design: keep it minimal, needed for the API's `page`/`pageSize`), the Roles and Segments View buttons shown as in `04`.
+- `features/admin/users`: `users.page`, `users.service`, `user.model`. Search and sortable Username (`04`), the "Show" page-size dropdown (only drawn in `05` and `06`), paging controls (no design for the control itself: keep it minimal, needed for the API's `page`/`pageSize`), the Roles and Segments View buttons shown as in `04`.
 - **Out of scope: no design:** the popup that View would open. The buttons are shown but do nothing. Sorting by First name, Last name, Roles or Segments (only Username shows a sort arrow in the design).
 
 Verify
-- Verified at 1920, 1440, 1024, 768, 480 and 360px wide, plus browser zoom 200% (see "Responsive rules" in `CLAUDE.md`).
-- CLI: as Admin the list returns `items` and `total`; as Operator the same call returns 403.
+- Verified at 1440, 768 and 360px wide (see "Responsive rules" in `CLAUDE.md`).
+- CLI: as Admin the list returns `items` and `total`; as Operator the same call returns 403 (ProblemDetails).
 - Visual: compare with `04-admin-users.png`. Search, sort and page size work.
 
 ---

@@ -1,12 +1,14 @@
 using System.Text;
 using Dashop.Api.Infrastructure;
 using Dashop.Api.Infrastructure.Options;
+using Dashop.Api.Middleware;
 using Dashop.Api.Models;
 using Dashop.Api.Repositories;
 using Dashop.Api.Repositories.Interfaces;
 using Dashop.Api.Services;
 using Dashop.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -64,6 +66,8 @@ public static class ServiceCollectionExtensions
             });
 
         services.AddAuthorization();
+        // A failed role or policy check answers with a 403 ProblemDetails (401 stays as it is).
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationHandler>();
         return services;
     }
 

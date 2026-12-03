@@ -32,14 +32,14 @@ public sealed class UsersSeeder
 
         var users = new List<User>
         {
-            Make(1, "israel", "Israel", "Israeli", "israelisrael@gmail.com", "Admin", "Campus", "Labs"),
-            Make(2, "operator", "Oren", "Operator", "operator@dashop.local", "Operator", "Campus"),
-            Make(3, "dana", "Dana", "Levi", "dana.levi@dashop.local", "Operator", "Labs"),
-            Make(4, "eli", "Eli", "Cohen", "eli.cohen@dashop.local", "Operator", "Library"),
-            Make(5, "maya", "Maya", "Barak", "maya.barak@dashop.local", "Operator", "Campus", "Library"),
-            Make(6, "noam", "Noam", "Shani", "noam.shani@dashop.local", "Operator", "Dorms"),
-            Make(7, "tamar", "Tamar", "Golan", "tamar.golan@dashop.local", "Operator", "Labs", "Dorms"),
-            Make(8, "yossi", "Yossi", "Mizrahi", "yossi.mizrahi@dashop.local", "Operator", "Campus")
+            Make(1, "israel", "Israel", "Israeli", "israelisrael@gmail.com", Roles.Admin, "Campus", "Labs"),
+            Make(2, "operator", "Oren", "Operator", "operator@dashop.local", Roles.Operator, "Campus"),
+            Make(3, "dana", "Dana", "Levi", "dana.levi@dashop.local", Roles.Operator, "Labs"),
+            Make(4, "eli", "Eli", "Cohen", "eli.cohen@dashop.local", Roles.Operator, "Library"),
+            Make(5, "maya", "Maya", "Barak", "maya.barak@dashop.local", Roles.Operator, "Campus", "Library"),
+            Make(6, "noam", "Noam", "Shani", "noam.shani@dashop.local", Roles.Operator, "Dorms"),
+            Make(7, "tamar", "Tamar", "Golan", "tamar.golan@dashop.local", Roles.Operator, "Labs", "Dorms"),
+            Make(8, "yossi", "Yossi", "Mizrahi", "yossi.mizrahi@dashop.local", Roles.Operator, "Campus")
         };
 
         await _store.WriteAllAsync(users, ct);

@@ -1,6 +1,7 @@
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { isAdmin } from '../../core/auth/roles';
 
 /** Main navigation. A narrow icon column on wide screens, a drawer with labels on narrow ones. */
 @Component({
@@ -15,5 +16,5 @@ export class Sidebar {
   readonly open = input(false);
   readonly navigated = output<void>();
 
-  protected readonly isAdmin = () => this.auth.currentUser()?.roles.includes('Admin') ?? false;
+  protected readonly isAdmin = () => isAdmin(this.auth.currentUser());
 }
