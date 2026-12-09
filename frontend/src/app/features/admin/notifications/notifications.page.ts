@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
@@ -12,12 +13,12 @@ import { NotificationsStore } from './notifications.store';
 const NOT_BLANK = /\S/;
 
 /**
- * Admin settings > Notifications. This part: the form that sends a notification to Kafka.
+ * Admin settings > Notifications: the form that sends a notification to Kafka, and the table of the stored ones.
  * There is no design for this screen (Rule 10 exception), so the styling is minimal.
  */
 @Component({
   selector: 'app-notifications-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   templateUrl: './notifications.page.html',
   styleUrl: './notifications.page.css',
   providers: [NotificationsStore],

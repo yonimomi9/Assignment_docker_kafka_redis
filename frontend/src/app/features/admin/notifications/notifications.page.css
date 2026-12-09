@@ -1,5 +1,7 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -111,6 +113,95 @@ form {
   outline-offset: 1px;
 }
 
+/* The title of the list and its button on one row. */
+.list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.list-header h2 {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.note.error {
+  color: var(--color-error);
+}
+
+/* Scrolls sideways inside the card, never the page. */
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+}
+
+th,
+td {
+  padding: var(--space-3) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+th {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-heading);
+  border-bottom: 1px solid var(--color-border);
+}
+
+td {
+  border-bottom: 1px solid rgba(18, 19, 20, 0.08);
+}
+
+/* Title and body: long text wraps (also one long word), so it never widens the page. A newline is kept. */
+td.wrap {
+  min-width: 180px;
+  max-width: 360px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The severity word in a small colored label. Colors: Info = the app's blue, Critical = the error red,
+   Warning = an amber (not in the design tokens, so it lives here). */
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+
+.badge.info {
+  color: var(--color-primary);
+}
+
+.badge.warning {
+  color: #b26a00; /* assumed */
+}
+
+.badge.critical {
+  color: var(--color-error);
+}
+
 @media (max-width: 600px) {
   .field input,
   .field select,
@@ -119,17 +210,15 @@ form {
   }
 }
 
-/* Fixed shell (shell.css): the page does not scroll, so on a short window the card scrolls inside itself. */
+/* Fixed shell (shell.css): the page itself does not scroll, so the two cards scroll together inside the page. */
 @media (min-width: 901px) and (min-height: 601px) {
   :host {
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
+    overflow-y: auto;
   }
 
   .card {
-    min-height: 0;
-    overflow: auto;
+    flex: none;
   }
 }

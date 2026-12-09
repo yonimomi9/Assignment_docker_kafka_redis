@@ -37,3 +37,48 @@
     <button type="submit" class="send" [disabled]="store.sending()">{{ store.sending() ? 'Sending…' : 'Send' }}</button>
   </form>
 </section>
+
+<section class="card">
+  <div class="list-header">
+    <h2>Messages</h2>
+    <button type="button" class="send" [disabled]="store.loading()" (click)="store.load()">
+      {{ store.loading() ? 'Loading…' : 'Show messages' }}
+    </button>
+  </div>
+
+  @if (store.loadError()) {
+    <p class="note error" role="alert">{{ store.loadError() }}</p>
+  } @else if (store.loading()) {
+    <p class="note">Loading…</p>
+  } @else if (!store.loaded()) {
+    <p class="note">Press "Show messages" to see the latest 20.</p>
+  } @else if (store.items().length === 0) {
+    <p class="note">No messages yet</p>
+  } @else {
+    <div class="scroll scroll-blue">
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Title</th>
+            <th>Body</th>
+            <th>Sent by</th>
+            <th>Sent at</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of store.items(); track item.id) {
+            <tr>
+              <td><span class="badge {{ item.severity.toLowerCase() }}">{{ item.severity }}</span></td>
+              <td class="wrap">{{ item.title }}</td>
+              <td class="wrap">{{ item.body }}</td>
+              <td>{{ item.sentBy }}</td>
+              <!-- The API sends UTC. The date pipe shows it in the browser's own time zone. -->
+              <td>{{ item.createdAt | date: 'd MMM y, HH:mm:ss' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

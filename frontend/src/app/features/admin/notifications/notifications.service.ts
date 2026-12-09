@@ -12,4 +12,9 @@ export class NotificationsService {
   send(input: NotificationInput): Observable<NotificationItem> {
     return this.http.post<NotificationItem>('/api/notifications', input);
   }
+
+  /** GET /api/notifications: the stored list from Redis, newest first, at most 20. */
+  getLatest(): Observable<NotificationItem[]> {
+    return this.http.get<NotificationItem[]>('/api/notifications');
+  }
 }
