@@ -22,11 +22,13 @@ public static class ServiceCollectionExtensions
         services.Configure<DataOptions>(configuration.GetSection(DataOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+        services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.SectionName));
 
         // Singletons: shared by all requests (the file lock lives inside the store).
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IKafkaProducer, KafkaProducer>();
         services.AddSingleton(sp => CreateStore<User>(sp, "users.json"));
         services.AddSingleton<IUserRepository, JsonUserRepository>();
         services.AddSingleton<UsersSeeder>();
@@ -42,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStationService, StationService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMessageService, MessageService>();
+        services.AddScoped<INotificationService, NotificationService>();
 
         return services;
     }

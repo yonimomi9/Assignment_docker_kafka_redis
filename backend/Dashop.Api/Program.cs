@@ -18,6 +18,9 @@ builder.Services.AddJwtAuth(builder.Configuration);
 
 var app = builder.Build();
 
+// Create the Kafka producer now, so a missing Kafka setting stops the app at startup, not at the first send.
+app.Services.GetRequiredService<IKafkaProducer>();
+
 // Create sample data files on first run.
 await app.Services.GetRequiredService<UsersSeeder>().SeedAsync();
 await app.Services.GetRequiredService<StationsSeeder>().SeedAsync();
