@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 namespace Dashop.Api.Extensions;
 
@@ -76,6 +77,38 @@ public static class ServiceCollectionExtensions
         services.AddAuthorization();
         // A failed role or policy check answers with a 403 ProblemDetails (401 stays as it is).
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationHandler>();
+        return services;
+    }
+
+    /// <summary>
+    /// The OpenAPI document, with a "Bearer" login option added. Swagger UI reads it and shows an Authorize button,
+    /// so a JWT from /api/auth/login can be pasted once and is then sent with every call.
+    /// </summary>
+    public static IServiceCollection AddDashopOpenApi(this IServiceCollection services)
+    {
+        services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    Description = "The token from POST /api/auth/login. Paste only the token, without the word Bearer."
+                };
+
+                // One requirement for all endpoints. A public one (login) simply ignores the header.
+                document.Security ??= [];
+                document.Security.Add(new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+                return Task.CompletedTask;
+            });
+        });
         return services;
     }
 

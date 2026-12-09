@@ -12,7 +12,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 });
-builder.Services.AddOpenApi();
+builder.Services.AddDashopOpenApi();
 builder.Services.AddDashop(builder.Configuration);
 builder.Services.AddJwtAuth(builder.Configuration);
 
@@ -31,6 +31,8 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // The page at /swagger. It reads the JSON above. Development only: it shows every endpoint to anyone who asks.
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Dashop API v1"));
 }
 
 app.UseAuthentication();
