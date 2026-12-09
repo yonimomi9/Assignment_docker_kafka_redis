@@ -21,15 +21,36 @@ public sealed class KafkaProducer : IKafkaProducer, IDisposable
             throw new InvalidOperationException("Kafka:BootstrapServers and Kafka:Topic must be set.");
         }
 
+        if (kafka.SendTimeoutSeconds < 1)
+        {
+            throw new InvalidOperationException("Kafka:SendTimeoutSeconds must be at least 1.");
+        }
+
         _topic = kafka.Topic;
         // Building the producer does not wait for Kafka: it connects in the background, and a failure here only logs.
-        _producer = new ProducerBuilder<Null, string>(new ProducerConfig { BootstrapServers = kafka.BootstrapServers }).Build();
+        // MessageTimeoutMs is how long one message may stay unconfirmed before its send fails.
+        _producer = new ProducerBuilder<Null, string>(new ProducerConfig
+        {
+            BootstrapServers = kafka.BootstrapServers,
+            MessageTimeoutMs = kafka.SendTimeoutSeconds * 1000,
+            // "localhost" on Windows is tried as ::1 first. Docker publishes Kafka on IPv4 only, so that try fails and
+            // costs about 2 seconds every time, which uses up the send timeout. IPv4 only skips it.
+            BrokerAddressFamily = BrokerAddressFamily.V4
+        }).Build();
         logger.LogInformation("Kafka producer ready: {BootstrapServers}, topic {Topic}", kafka.BootstrapServers, kafka.Topic);
     }
 
+    /// <summary>Returns only after Kafka confirmed the message. A failure (also the timeout) becomes KafkaUnavailableException.</summary>
     public async Task SendAsync(string value, CancellationToken ct)
     {
-        await _producer.ProduceAsync(_topic, new Message<Null, string> { Value = value }, ct);
+        try
+        {
+            await _producer.ProduceAsync(_topic, new Message<Null, string> { Value = value }, ct);
+        }
+        catch (ProduceException<Null, string> ex)
+        {
+            throw new KafkaUnavailableException("The notification could not be sent right now. Try again in a moment.", ex);
+        }
     }
 
     public void Dispose()

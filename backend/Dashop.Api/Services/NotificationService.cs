@@ -31,7 +31,7 @@ public sealed class NotificationService : INotificationService
             Guid.NewGuid(),
             request.Title.Trim(),
             request.Body.Trim(),
-            request.Severity!.Value, // [Required] already made sure it is set
+            Enum.Parse<NotificationSeverity>(request.Severity!), // already checked: one of the three words
             _time.GetUtcNow(),
             sentBy);
 

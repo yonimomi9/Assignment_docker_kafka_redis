@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Dashop.Api.Models;
+using System.Text.Json.Serialization;
 
 namespace Dashop.Api.Dtos;
 
@@ -17,8 +17,11 @@ public sealed class CreateNotificationRequest
     [StringLength(1000, ErrorMessage = "body can have at most 1000 characters.")]
     public string Body { get; init; } = string.Empty;
 
-    // Nullable so a missing severity is an error, not a silent "Info" (the first enum value).
+    // Text, not the enum, on purpose: a wrong value then fails this check with our message, and not inside the JSON
+    // reader with an internal one. Keep the three words in step with NotificationSeverity (the service parses them).
+    // null is allowed here only so that [Required] alone reports a missing severity.
     [Required(ErrorMessage = "severity is required.")]
-    [EnumDataType(typeof(NotificationSeverity), ErrorMessage = "severity must be Info, Warning or Critical.")]
-    public NotificationSeverity? Severity { get; init; }
+    [AllowedValues("Info", "Warning", "Critical", null, ErrorMessage = "severity must be Info, Warning or Critical.")]
+    [JsonConverter(typeof(SeverityTextConverter))]
+    public string? Severity { get; init; }
 }
