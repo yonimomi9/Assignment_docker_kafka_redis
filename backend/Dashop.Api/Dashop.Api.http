@@ -434,10 +434,27 @@ Content-Type: application/json
   "severity": "Info"
 }
 
+### 55. Read the stored notifications as Admin: expect 200 and a JSON array, newest first (an empty list [] at first).
+### Needs Redis (docker compose up -d). Fill it by hand: docker compose exec redis redis-cli LPUSH dashop:notifications "{...}"
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 56. Read with no token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/notifications
+
+### 57. Read as Operator: expect 403 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+### 58. Redis down: first run "docker compose stop redis", then read. Expect 503 ProblemDetails within about 2 seconds
+### (not a hang, not a 500). Run "docker compose start redis" and read again: expect 200.
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+
 ############################################################
 ### OPENAPI (Development only, no token needed)
 ############################################################
 
-### 55. OpenAPI document: expect 200 and JSON
+### 59. OpenAPI document: expect 200 and JSON
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

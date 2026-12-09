@@ -35,6 +35,11 @@ public sealed class ExceptionHandlingMiddleware
             _logger.LogWarning(ex.InnerException, "Kafka did not confirm the message for {Method} {Path}", context.Request.Method, context.Request.Path);
             await WriteProblemAsync(context, StatusCodes.Status503ServiceUnavailable, "Service unavailable.", ex.Message);
         }
+        catch (RedisUnavailableException ex) when (!context.Response.HasStarted)
+        {
+            _logger.LogWarning(ex.InnerException, "Redis did not answer for {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(context, StatusCodes.Status503ServiceUnavailable, "Service unavailable.", ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);

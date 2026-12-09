@@ -30,6 +30,16 @@ public class NotificationsController : ControllerBase
         return Accepted(notification);
     }
 
+    /// <summary>
+    /// The stored notifications, newest first (at most Redis:MaxItems). Read from Redis, not from Kafka, so a
+    /// message sent a moment ago may not be there yet. 503 if Redis is down.
+    /// </summary>
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<NotificationDto>>> GetLatest(CancellationToken ct)
+    {
+        return Ok(await _notifications.GetLatestAsync(ct));
+    }
+
     /// <summary>The logged-in user's name, from the token's "unique_name" claim (written by TokenService).</summary>
     private string CurrentUserName() =>
         User.FindFirst("unique_name")?.Value

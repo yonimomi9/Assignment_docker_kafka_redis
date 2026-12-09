@@ -1,27 +1,29 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Dashop.Api.Dtos;
 using Dashop.Api.Infrastructure;
 using Dashop.Api.Models;
+using Dashop.Api.Repositories.Interfaces;
 using Dashop.Api.Services.Interfaces;
 
 namespace Dashop.Api.Services;
 
 public sealed class NotificationService : INotificationService
 {
-    // camelCase names and severity as a word: {"id":...,"severity":"Info",...}
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() }
-    };
-
     private readonly IKafkaProducer _producer;
+    private readonly INotificationRepository _repository;
     private readonly TimeProvider _time;
 
-    public NotificationService(IKafkaProducer producer, TimeProvider time)
+    public NotificationService(IKafkaProducer producer, INotificationRepository repository, TimeProvider time)
     {
         _producer = producer;
+        _repository = repository;
         _time = time;
+    }
+
+    public async Task<IReadOnlyList<NotificationDto>> GetLatestAsync(CancellationToken ct = default)
+    {
+        var notifications = await _repository.GetLatestAsync(ct);
+        return notifications.Select(NotificationDto.From).ToList();
     }
 
     public async Task<NotificationDto> SendAsync(CreateNotificationRequest request, string sentBy, CancellationToken ct = default)
@@ -35,7 +37,7 @@ public sealed class NotificationService : INotificationService
             _time.GetUtcNow(),
             sentBy);
 
-        await _producer.SendAsync(JsonSerializer.Serialize(notification, Json), ct);
+        await _producer.SendAsync(JsonSerializer.Serialize(notification, NotificationJson.Options), ct);
         return NotificationDto.From(notification);
     }
 }
