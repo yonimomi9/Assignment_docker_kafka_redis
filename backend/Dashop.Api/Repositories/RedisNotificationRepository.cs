@@ -57,20 +57,30 @@ public sealed class RedisNotificationRepository : INotificationRepository
         return result;
     }
 
+    public async Task AddAsync(Notification notification, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(notification, NotificationJson.Options);
+        try
+        {
+            // A transaction: Redis runs LPUSH and LTRIM together, so a crash cannot leave only one of them done.
+            var transaction = _redis.GetDatabase().CreateTransaction();
+            var push = transaction.ListLeftPushAsync(_key, json);
+            var trim = transaction.ListTrimAsync(_key, 0, _maxItems - 1);
+            await transaction.ExecuteAsync().WaitAsync(ct);
+            await Task.WhenAll(push, trim);
+        }
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        {
+            throw new RedisUnavailableException("The notification could not be saved right now.", ex);
+        }
+    }
+
     /// <summary>One bad entry must not break the whole list: log it and skip it.</summary>
     private Notification? TryParse(RedisValue item)
     {
         try
         {
-            var n = JsonSerializer.Deserialize<Notification>(item.ToString(), NotificationJson.Options);
-            // A valid JSON object with missing fields (for example "{}") also counts as bad.
-            if (n is null || n.Id == Guid.Empty || n.Title is null || n.Body is null || n.SentBy is null
-                || !Enum.IsDefined(n.Severity))
-            {
-                throw new JsonException("A required field is missing or wrong.");
-            }
-
-            return n;
+            return NotificationJson.Parse(item.ToString());
         }
         catch (JsonException ex)
         {

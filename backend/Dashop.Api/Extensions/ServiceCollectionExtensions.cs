@@ -52,6 +52,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<INotificationService, NotificationService>();
 
+        // The one background worker: Kafka -> Redis.
+        services.AddHostedService<NotificationConsumer>();
+
         return services;
     }
 

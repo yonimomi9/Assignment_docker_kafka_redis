@@ -1,6 +1,6 @@
 namespace Dashop.Api.Infrastructure.Options;
 
-/// <summary>Where Kafka is and which topic we write to. Both come from configuration, never from code.</summary>
+/// <summary>Where Kafka is, which topic we use and who we are as a reader. All from configuration, never from code.</summary>
 public sealed class KafkaOptions
 {
     public const string SectionName = "Kafka";
@@ -9,6 +9,9 @@ public sealed class KafkaOptions
     public string BootstrapServers { get; set; } = string.Empty;
 
     public string Topic { get; set; } = string.Empty;
+
+    /// <summary>The consumer group of the notification reader. Kafka remembers how far this group has read.</summary>
+    public string GroupId { get; set; } = string.Empty;
 
     /// <summary>How long a send may wait for Kafka's confirmation before it fails (a few seconds, not Kafka's default of 5 minutes).</summary>
     public int SendTimeoutSeconds { get; set; } = 5;

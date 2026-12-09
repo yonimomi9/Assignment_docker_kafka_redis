@@ -451,6 +451,13 @@ Authorization: Bearer {{operatorLogin.response.body.$.token}}
 GET {{Dashop_Api_HostAddress}}/api/notifications
 Authorization: Bearer {{login.response.body.$.token}}
 
+### 58b. THE WHOLE FLOW (needs Kafka and Redis up, and the API running: the consumer lives inside it):
+###   1. Send request 47 (POST): expect 202. The message is now in Kafka only.
+###   2. Send request 55 (GET) about a second later: expect the same message at the top of the list.
+###   3. In the API log: Saved notification <id> "<title>" <severity> (partition 0, offset N).
+###   4. In Kafka UI > Consumers > dashop-notifications: lag 0.
+### If the message does not show up: read the API log (Kafka or Redis warnings), then Kafka UI > Consumers.
+
 ############################################################
 ### OPENAPI (Development only, no token needed)
 ############################################################
