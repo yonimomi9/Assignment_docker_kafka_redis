@@ -32,5 +32,7 @@ export class AdminLayout {
     { label: 'KeyCloak', path: 'keycloak', icon: 'icon-admin-keycloak' },
     { label: 'Cache', path: 'cache', icon: 'icon-admin-cache' },
     { label: 'Logs', path: 'logs', icon: 'icon-admin-logs' },
+    // Not in the Figma design: added for the Kafka/Redis task. It reuses the speech-bubble icon of the top bar.
+    { label: 'Notifications', path: 'notifications', icon: 'icon-speech-bubble' },
   ];
 }

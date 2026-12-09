@@ -1,0 +1,39 @@
+<section class="card">
+  <h2>Send a notification</h2>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label class="field">
+      <span>Title</span>
+      <input type="text" formControlName="title" autocomplete="off" [attr.aria-invalid]="!!errorOf('title', 'Title')" />
+      @if (errorOf('title', 'Title'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Body</span>
+      <textarea rows="5" formControlName="body" [attr.aria-invalid]="!!errorOf('body', 'Body')"></textarea>
+      @if (errorOf('body', 'Body'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Severity</span>
+      <select formControlName="severity">
+        @for (severity of severities; track severity) {
+          <option [value]="severity">{{ severity }}</option>
+        }
+      </select>
+    </label>
+
+    @if (store.error()) {
+      <p class="message error" role="alert">{{ store.error() }}</p>
+    }
+    @if (store.success()) {
+      <p class="message success" role="status">{{ store.success() }}</p>
+    }
+
+    <button type="submit" class="send" [disabled]="store.sending()">{{ store.sending() ? 'Sending…' : 'Send' }}</button>
+  </form>
+</section>

@@ -31,6 +31,11 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'users' },
           { path: 'users', loadComponent: () => import('./features/admin/users/users.page').then((m) => m.UsersPage) },
+          {
+            path: 'notifications',
+            loadComponent: () =>
+              import('./features/admin/notifications/notifications.page').then((m) => m.NotificationsPage),
+          },
           // Sections without a design stay stubs (Rule 10). No title: the layout already shows "Admin settings".
           { path: ':section', loadComponent: stub, data: { title: '' } },
         ],
