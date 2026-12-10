@@ -46,30 +46,18 @@ If something fails, read the logs first: `docker compose ps -a`, then `docker co
 
 ## How a message travels
 
-When an admin presses Send, the browser sends a POST to /api/notifications. It goes to nginx first (the web container), because that is the only door open to the browser, and nginx passes anything that starts with /api to the api container. The api checks the login token and the fields, adds the id, the time and who sent it, and gives the message to Kafka (the topic admin-notifications). Then it answers 202 right away. 202 means "got it", not "it is saved", because at that moment the message is only in Kafka.
+When an admin presses Send, the browser sends a POST to /api/notifications. nginx (the web container) passes it to the api, which checks the token and the fields, adds the id, the time and the sender, and gives the message to Kafka (topic admin-notifications). The api answers 202 right away. That means "received", because at that moment the message is only in Kafka.
 
-The consumer is a background service inside the api. It reads the topic as part of the group dashop-notifications. For each message it checks that the JSON is fine, puts it at the front of a list in Redis (and keeps only the newest 20), and then tells Kafka it is done with that message. After the save it also pushes the message to every open browser through a WebSocket (SignalR), and the browser shows a toast.
-
-The table works in a different way. When I press "Show messages", the browser asks GET /api/notifications, the api reads the list from Redis and answers. It never asks Kafka. So Kafka is the pipe that carries and remembers the messages, and Redis is the quick shelf the screen reads from. If Redis is down the table gives an error, but the messages are still waiting in Kafka and they are saved when Redis comes back.
+A consumer inside the api reads the topic, saves the message in a Redis list (the newest 20), pushes it to the open browsers through a WebSocket (SignalR) for the toast, and then commits. When I press "Show messages", the api reads the list from Redis and never asks Kafka. So Kafka carries and remembers the messages, and Redis is the quick shelf the screen reads.
 
 ## Stage 6: what happened to the messages and why
 
-I stopped the api container and sent 3 messages straight into Kafka with the console producer. They waited in the kafka container, in the topic admin-notifications, partition 0, at offsets 1, 2 and 3. Offset 0 was a normal message I sent before the stop.
+I stopped the api and sent 3 messages into Kafka with the console producer. They waited in the kafka container, in the topic admin-notifications, partition 0, at offsets 1 to 3 (offset 0 was an earlier message). They were not lost because Kafka keeps every message in its log and reading does not delete it, and only the api was stopped, not Kafka.
 
-Nothing was lost because Kafka writes every message to its own log and keeps it. Reading a message does not delete it, and the kafka container kept running the whole time. Only the api was stopped. A normal HTTP call to a stopped service would just have failed.
-
-For each consumer group Kafka remembers one number per partition: the offset of the next message to read. Our group dashop-notifications was at 1, and the log ended at 4, so the lag (log end minus current offset) was 3 while the api was off. Before the stop it was 0.
-
-When I started the api again, the consumer rejoined the group and read offsets 1, 2 and 3. It saved them to Redis and committed. The position went to 4, the lag went back to 0, and the messages showed up in the table.
-
-The consumer saves to Redis first and commits second. If the app crashes between the two, the message is read again and I get a duplicate. If it committed first and crashed before saving, Kafka would think the message was done and it would be lost for good.
+For each consumer group Kafka remembers the offset of the next message to read. Our group was at 1 and the log ended at 4, so the lag was 3 while the api was off (0 before). When the api started, the consumer read offsets 1 to 3, saved them to Redis and committed, so the lag went back to 0 and the messages showed up in the table. The consumer saves first and commits second, so a crash in between gives a duplicate, not a lost message.
 
 ## Extra challenge: two api replicas (docker compose up -d --scale api=2)
 
-The first thing that broke was the port. The api had a fixed port 5000 on my computer, and two replicas cannot both use it, so I removed that port. The browser goes through nginx anyway.
+I removed the fixed port 5000 from the api, because two replicas cannot share it (the browser goes through nginx anyway). The messages were fine: only one replica owns the single partition, the other waits, and every message was saved once. The toast broke, because only the owner pushes and each replica only knows its own browsers, so only some browsers got it. Also, the negotiate request and the WebSocket could land on different replicas, and then the connection failed with a 404 (8 of 20 in my test).
 
-With two replicas the messages themselves were fine. Both replicas are in the same Kafka group, and the topic has only one partition, so only one replica gets it and the other one just waits. Every message was saved in Redis once, and when I stopped the working replica the other took over. The toast was the problem. Only the replica that owns the partition pushes, and each replica only knows its own browsers. So in my test only the browsers connected to that replica got the toast, and the rest got nothing. The second problem was the connection itself. SignalR first sends a negotiate request and then opens the WebSocket, and nginx can send them to different replicas. The second replica does not know the connection and answers 404. In my test 8 of 20 connections failed.
-
-I fixed the toast with a Redis backplane. Each replica publishes the push to a Redis channel and listens to it, so the push reaches the browsers on both replicas. I fixed the connection by skipping the negotiate request and using only WebSocket, so there is nothing that can land on the wrong replica. The backplane alone does not fix the 404, because the connection id still lives on one replica. What I lose is the fallback to other transports when WebSockets are blocked. Also, if Redis is down there is no toast, and right after Redis comes back one push can miss a replica that did not subscribe yet (the message is still in the table).
-
-One thing I did not fix: users, stations and messages are JSON files on one shared volume, and the lock only works inside one process. With two replicas writing at the same time I saw failed requests and some lost writes. A real fix needs a database or Redis for that data, which is too big for this project, so I keep one replica when writing.
+I fixed the toast with a Redis backplane, so a push reaches the browsers of both replicas. I fixed the connection by skipping negotiate and using only WebSocket. The backplane alone would not fix the 404, and skipping negotiate means there is no fallback transport. If Redis is down there is no toast. One thing I did not fix: the JSON files on the shared volume are not safe for two writers (I saw failed requests and lost writes), and a real fix needs a database, so I keep one replica for writing.
