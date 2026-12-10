@@ -1,6 +1,6 @@
 # Task: Docker, Kafka and Redis
 
-English summary of the Hebrew task sheet (`task.pdf`, 5 pages, dated Dec 3, 2026, by Nava Hager).
+English summary of the Hebrew task sheet (`task.pdf`).
 Items marked **[unclear]** are not defined in the sheet.
 
 ## Goal
@@ -132,7 +132,6 @@ A repo link with `docker-compose.yml`, two Dockerfiles and a README. The README 
 | Bonus SignalR | up to 10% extra |
 
 AI use is allowed and recommended. Rule: code you cannot explain line by line does not go into the repo. When something breaks, read `docker compose logs` before pasting it to an AI.
-Questions during the work go to Nava Hager.
 
 ## Oral questions
 
