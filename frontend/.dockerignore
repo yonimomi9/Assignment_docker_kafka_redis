@@ -1,0 +1,15 @@
+# Installed and built inside the image, never copied from this computer.
+node_modules/
+dist/
+.angular/
+
+# Not needed to build the site
+.git/
+.vscode/
+proxy.conf.json
+*.md
+.editorconfig
+.prettierrc
+**/*.spec.ts
+Dockerfile
+.dockerignore

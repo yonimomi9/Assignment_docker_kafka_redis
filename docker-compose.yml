@@ -74,5 +74,19 @@ services:
       redis:
         condition: service_healthy
 
+  web:
+    build: ./frontend
+    ports:
+      # nginx listens on 80 inside; 4200 is the door on this computer (this computer only).
+      - "127.0.0.1:4200:80"
+    environment:
+      # Where nginx forwards /api. "api" is the service name above (Docker's own DNS).
+      # The default is here; a shell variable or .env can override it.
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:8080}
+    depends_on:
+      # nginx looks up the name "api" when it starts and refuses to start if it is unknown.
+      # The name exists once the api container has started.
+      - api
+
 volumes:
   api-data:

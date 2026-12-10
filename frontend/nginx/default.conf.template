@@ -1,0 +1,36 @@
+server {
+    listen 80;
+
+    # The built Angular app.
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # 127.0.0.11 is Docker's own DNS server, the same in every Compose network. nginx asks it for the name "api"
+    # on every request (and remembers the answer for 5 seconds), not only once at start.
+    resolver 127.0.0.11 valid=5s;
+
+    # /api/... goes to the API container.
+    location /api/ {
+        # ${API_UPSTREAM} is filled from the environment when the container starts (http://api:8080).
+        # Because it goes through a variable, the name is looked up per request. So a recreated api container (a new IP)
+        # is found again, and nginx also starts when the api is not running yet. No path after the address:
+        # the URL is passed on unchanged (/api/notifications stays /api/notifications).
+        set $api_upstream ${API_UPSTREAM};
+        proxy_pass $api_upstream;
+
+        # Give up after 5 seconds if the api does not answer at all (the default is 60).
+        proxy_connect_timeout 5s;
+
+        # Tell the API who the browser really was (otherwise it only sees nginx).
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Everything else: the file if it exists (index.html, a .js file, the icons), otherwise index.html.
+    # The Angular routes (/admin/notifications) are not files: only the browser knows them.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
