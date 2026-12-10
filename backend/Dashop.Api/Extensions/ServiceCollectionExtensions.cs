@@ -63,14 +63,27 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>SignalR with the same JSON rules as the REST API: camelCase names, enums as words.</summary>
-    public static IServiceCollection AddDashopSignalR(this IServiceCollection services)
+    /// <summary>
+    /// SignalR with the same JSON rules as the REST API (camelCase names, enums as words), and a Redis backplane:
+    /// every replica publishes each push to a Redis channel and listens to it, so a push made by one replica reaches the
+    /// browsers connected to ALL replicas. The Redis address is the same one the repository uses (Redis__ConnectionString).
+    /// </summary>
+    public static IServiceCollection AddDashopSignalR(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSignalR().AddJsonProtocol(options =>
-        {
-            options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-            options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-        });
+        var address = configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>()?.ConnectionString;
+
+        services.AddSignalR()
+            .AddJsonProtocol(options =>
+            {
+                options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            })
+            .AddStackExchangeRedis(options =>
+            {
+                options.Configuration = BuildRedisConfiguration(address);
+                // Every channel this app uses in Redis starts with this, so they are easy to find (PUBSUB CHANNELS dashop:*).
+                options.Configuration.ChannelPrefix = RedisChannel.Literal("dashop:signalr:");
+            });
         return services;
     }
 
@@ -156,9 +169,12 @@ public static class ServiceCollectionExtensions
     /// The one shared Redis connection. It does not throw when Redis is down: it keeps retrying in the background,
     /// so the API starts anyway and a call fails fast (a few seconds at most) instead of hanging.
     /// </summary>
-    private static ConnectionMultiplexer CreateRedisConnection(IServiceProvider sp)
+    private static ConnectionMultiplexer CreateRedisConnection(IServiceProvider sp) =>
+        ConnectionMultiplexer.Connect(BuildRedisConfiguration(sp.GetRequiredService<IOptions<RedisOptions>>().Value.ConnectionString));
+
+    /// <summary>The Redis settings shared by the repository and the SignalR backplane: the address comes from the environment.</summary>
+    private static ConfigurationOptions BuildRedisConfiguration(string? address)
     {
-        var address = sp.GetRequiredService<IOptions<RedisOptions>>().Value.ConnectionString;
         if (string.IsNullOrWhiteSpace(address))
         {
             throw new InvalidOperationException("Redis:ConnectionString must be set (env var Redis__ConnectionString).");
@@ -180,7 +196,7 @@ public static class ServiceCollectionExtensions
             }
         }
 
-        return ConnectionMultiplexer.Connect(config);
+        return config;
     }
 
     private static JsonFileStore<T> CreateStore<T>(IServiceProvider sp, string fileName)

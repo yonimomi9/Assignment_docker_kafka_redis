@@ -1,3 +1,9 @@
+# "Connection" for the API: "upgrade" when the browser asked for a WebSocket, "close" for a normal request.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
 server {
     listen 80;
 
@@ -26,6 +32,29 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # /hubs/... is the live connection (SignalR). It starts as a normal request that asks to become a WebSocket.
+    location /hubs/ {
+        set $api_upstream ${API_UPSTREAM};
+        proxy_pass $api_upstream;
+        proxy_connect_timeout 5s;
+
+        # nginx talks HTTP/1.0 to the API by default, and an "upgrade" does not exist there. 1.1 does it.
+        proxy_http_version 1.1;
+        # Pass the browser's "please switch to WebSocket" on to the API. nginx does not forward these two headers by itself.
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # An open WebSocket that is quiet for 60 seconds (nginx's default) would be cut. One hour: SignalR pings
+        # every 15 seconds anyway, and the browser reconnects by itself if it is ever cut.
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
     }
 
     # Everything else: the file if it exists (index.html, a .js file, the icons), otherwise index.html.

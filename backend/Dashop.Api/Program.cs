@@ -16,7 +16,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddDashopOpenApi();
 builder.Services.AddDashop(builder.Configuration);
 builder.Services.AddJwtAuth(builder.Configuration);
-builder.Services.AddDashopSignalR();
+builder.Services.AddDashopSignalR(builder.Configuration);
 
 var app = builder.Build();
 

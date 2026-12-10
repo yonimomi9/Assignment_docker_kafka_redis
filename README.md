@@ -19,7 +19,7 @@ That one command builds and starts all five services (kafka, kafka-ui, redis, ap
 |---|---|
 | The app | http://localhost:4200 |
 | Kafka UI (topics, messages, consumer group) | http://localhost:8080 |
-| The API directly (for curl; no Swagger, it runs as Production) | http://localhost:5000 |
+| The API (for curl; no Swagger, it runs as Production). It has no port of its own: it is reached through the app | http://localhost:4200/api/... |
 
 **Logins:**
 

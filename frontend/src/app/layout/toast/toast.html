@@ -1,0 +1,14 @@
+<div class="toasts">
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast {{ toast.severity.toLowerCase() }}" role="alert">
+      <div class="text">
+        <span class="severity">{{ toast.severity }}</span>
+        <strong class="title">{{ toast.title }}</strong>
+        <p class="body">{{ toast.body }}</p>
+      </div>
+      <button type="button" class="close" aria-label="Close notification" (click)="close(toast.id)">
+        <span class="icon icon-close" aria-hidden="true"></span>
+      </button>
+    </div>
+  }
+</div>
