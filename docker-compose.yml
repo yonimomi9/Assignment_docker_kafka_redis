@@ -19,6 +19,16 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       # The consumer offsets topic defaults to 3 copies; there is only 1 broker.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # A topic is created the first time someone sends to it, so a clean clone needs no manual step.
+      # (Kafka's default is already true; it is written here so the behavior is visible and on purpose.)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      # Healthy = the broker answers on the same address the api will use. "Started" is not "ready to answer".
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
@@ -33,3 +43,36 @@ services:
     image: redis:7.4-alpine
     ports:
       - "127.0.0.1:6379:6379"
+    healthcheck:
+      # redis-cli ping prints PONG when Redis is ready.
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend/Dashop.Api
+    ports:
+      # Container port 8080 is the API; 5000 is the door on this computer (this computer only).
+      - "127.0.0.1:5000:8080"
+    environment:
+      # Inside Docker the other services are reached by their service names (Docker's own DNS).
+      # Same code as on your computer: there the addresses come from appsettings.Development.json (localhost).
+      Kafka__BootstrapServers: kafka:29092
+      Redis__ConnectionString: redis:6379
+      # Secrets come from the .env file (development only). Compose stops with a message if one is missing.
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is missing, see the .env file}
+      Seed__InitialPassword: ${SEED_INITIAL_PASSWORD:?SEED_INITIAL_PASSWORD is missing, see the .env file}
+      # ASPNETCORE_ENVIRONMENT is not set on purpose: the container then runs as Production (no Swagger).
+    volumes:
+      # The JSON data files (users, stations, messages) live in a named volume, so they survive `down` and a rebuild.
+      - api-data:/app/Data
+    depends_on:
+      # Wait until Kafka and Redis answer, not only until their containers have started.
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  api-data:

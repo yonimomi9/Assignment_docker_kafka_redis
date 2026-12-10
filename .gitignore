@@ -19,8 +19,8 @@ backend/Dashop.Api/Data/*.json
 .DS_Store
 Thumbs.db
 
-# Local environment files and logs
-.env
+# Local environment overrides and logs. (.env itself IS committed: development-only values, see .env)
+.env.local
 *.log
 
 # Tests: kept on the developer's machine only, not part of the submitted repo
