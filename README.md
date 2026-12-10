@@ -44,37 +44,6 @@ docker compose down -v    # also deletes the api-data volume
 
 If something fails, read the logs first: `docker compose ps -a`, then `docker compose logs api` (or `web`, `kafka`, `redis`).
 
-## Kafka from the command line
-
-Run these in PowerShell from the repository root, while the stack is running.
-
-```
-# create the topic (optional: the first send from the app creates it; this one can be repeated safely)
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic admin-notifications --partitions 1 --replication-factor 1
-
-# send: type one message per line at the ">" prompt, then press Ctrl+C (typing "exit" would send the word as a message)
-docker compose exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:29092 --topic admin-notifications
-
-# read everything from the beginning; press Ctrl+C to stop
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic admin-notifications --from-beginning
-```
-
-A message the app should show must be this JSON (one line, a new `id` each time). Anything else is skipped with a warning in `docker compose logs api`.
-
-```
-{"id":"11111111-1111-1111-1111-111111111111","title":"from the console","body":"typed in the terminal","severity":"Info","createdAt":"2026-12-10T12:00:00+00:00","sentBy":"console"}
-```
-
-`severity` is exactly `Info`, `Warning` or `Critical`.
-
-## The `.env` file
-
-`.env` is committed on purpose and holds **development-only** sample values (the JWT key and the password given to the seeded users). `docker compose` reads it by itself. Never use these values in a real deployment: put real secrets in the server's environment instead. Addresses (Kafka, Redis, the API behind nginx) are not in code: they come from environment variables in `docker-compose.yml`.
-
-Redis is pinned to `redis:7.4-alpine` (the task says `redis:7-alpine`, but that tag moves with every 7.x release).
-
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
 ## How a message travels
 
 When an admin presses Send, the browser sends a POST to /api/notifications. It goes to nginx first (the web container), because that is the only door open to the browser, and nginx passes anything that starts with /api to the api container. The api checks the login token and the fields, adds the id, the time and who sent it, and gives the message to Kafka (the topic admin-notifications). Then it answers 202 right away. 202 means "got it", not "it is saved", because at that moment the message is only in Kafka.
