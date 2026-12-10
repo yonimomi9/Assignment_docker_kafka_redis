@@ -8,8 +8,7 @@ A notification goes Angular → API → Kafka → a consumer inside the API → 
 **Prerequisites:** Docker Desktop (running) and Git. Nothing else: no .NET, no Node.
 
 ```
-# The work is on this branch (main only has the old Dashop). Drop --branch once it is merged into main.
-git clone --branch DockerKafkaRedis_Project https://github.com/yonimomi9/Assignment_docker_kafka_redis.git
+git clone https://github.com/yonimomi9/Assignment_docker_kafka_redis.git
 cd Assignment_docker_kafka_redis
 docker compose up --build
 ```
