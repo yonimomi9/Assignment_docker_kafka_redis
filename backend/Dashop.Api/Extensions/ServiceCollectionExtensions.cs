@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dashop.Api.Infrastructure;
 using Dashop.Api.Infrastructure.Options;
 using Dashop.Api.Middleware;
@@ -19,6 +21,9 @@ namespace Dashop.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {
+    /// <summary>Where the live-toast hub listens. Also the only path where a token in the URL is accepted.</summary>
+    public const string HubPath = "/hubs/notifications";
+
     /// <summary>Registers the app's own services. Later stages add to this method.</summary>
     public static IServiceCollection AddDashop(this IServiceCollection services, IConfiguration configuration)
     {
@@ -58,6 +63,17 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>SignalR with the same JSON rules as the REST API: camelCase names, enums as words.</summary>
+    public static IServiceCollection AddDashopSignalR(this IServiceCollection services)
+    {
+        services.AddSignalR().AddJsonProtocol(options =>
+        {
+            options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+            options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        });
+        return services;
+    }
+
     public static IServiceCollection AddJwtAuth(this IServiceCollection services, IConfiguration configuration)
     {
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
@@ -79,6 +95,22 @@ public static class ServiceCollectionExtensions
                     NameClaimType = "unique_name",
                     RoleClaimType = "role",
                     ClockSkew = TimeSpan.FromSeconds(30)
+                };
+
+                // A browser WebSocket cannot send an Authorization header, so SignalR puts the token in the URL
+                // (?access_token=...). We accept that ONLY on the hub path; every other endpoint still needs the header.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(HubPath))
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    }
                 };
             });
 

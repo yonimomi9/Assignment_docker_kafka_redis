@@ -16,6 +16,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddDashopOpenApi();
 builder.Services.AddDashop(builder.Configuration);
 builder.Services.AddJwtAuth(builder.Configuration);
+builder.Services.AddDashopSignalR();
 
 var app = builder.Build();
 
@@ -41,6 +42,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<NotificationsHub>(ServiceCollectionExtensions.HubPath);
 
 app.Run();
 
