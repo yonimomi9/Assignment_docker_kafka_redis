@@ -1,3 +1,4 @@
+using Dashop.Api.Infrastructure;
 using Dashop.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,6 +30,16 @@ public sealed class ExceptionHandlingMiddleware
         {
             await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict.", ex.Message);
         }
+        catch (KafkaUnavailableException ex) when (!context.Response.HasStarted)
+        {
+            _logger.LogWarning(ex.InnerException, "Kafka did not confirm the message for {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(context, StatusCodes.Status503ServiceUnavailable, "Service unavailable.", ex.Message);
+        }
+        catch (RedisUnavailableException ex) when (!context.Response.HasStarted)
+        {
+            _logger.LogWarning(ex.InnerException, "Redis did not answer for {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(context, StatusCodes.Status503ServiceUnavailable, "Service unavailable.", ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -51,7 +62,7 @@ public sealed class ExceptionHandlingMiddleware
         }
     }
 
-    /// <summary>Expected errors (404, 409): the message is meant for the user, so it goes into "detail".</summary>
+    /// <summary>Expected errors (404, 409, 503): the message is meant for the user, so it goes into "detail".</summary>
     private static async Task WriteProblemAsync(HttpContext context, int status, string title, string detail)
     {
         var problem = new ProblemDetails { Status = status, Title = title, Detail = detail, Instance = context.Request.Path };

@@ -340,9 +340,128 @@ GET {{Dashop_Api_HostAddress}}/api/messages?limit=0
 Authorization: Bearer {{login.response.body.$.token}}
 
 ############################################################
+### NOTIFICATIONS (Admin only). Needs Kafka running (docker compose up -d) and the topic admin-notifications.
+### The client sends only title, body and severity; id, createdAt and sentBy are set by the server.
+### Look at the result in Kafka UI: http://localhost:8080 > Topics > admin-notifications > Messages.
+############################################################
+
+### 47. Send a notification as Admin: expect 202 and {id, title, body, severity, createdAt, sentBy: "israel"}
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Maintenance tonight",
+  "body": "The system restarts at 22:00",
+  "severity": "Warning"
+}
+
+### 48. Own id and sentBy in the body: expect 202, but a NEW id and sentBy "israel" (the server ignores them)
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "title": "Fake sender",
+  "body": "x",
+  "severity": "Info",
+  "sentBy": "hacker"
+}
+
+### 49. No token: expect 401
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Content-Type: application/json
+
+{
+  "title": "t",
+  "body": "x",
+  "severity": "Info"
+}
+
+### 50. As Operator: expect 403 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "t",
+  "body": "x",
+  "severity": "Info"
+}
+
+### 51. Empty title: expect 400 ProblemDetails, "title is required."
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "body": "x",
+  "severity": "Info"
+}
+
+### 52. Missing body: expect 400 ProblemDetails, "body is required."
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "t",
+  "severity": "Info"
+}
+
+### 53. Wrong severity: expect 400 ProblemDetails, "severity must be Info, Warning or Critical."
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "t",
+  "body": "x",
+  "severity": "Banana"
+}
+
+### 54. Kafka down: first run "docker compose stop kafka", then send. Expect 503 ProblemDetails after about 5 seconds
+### (not a crash, not a long hang). Run "docker compose start kafka" and send again: expect 202.
+POST {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Is Kafka up?",
+  "body": "x",
+  "severity": "Info"
+}
+
+### 55. Read the stored notifications as Admin: expect 200 and a JSON array, newest first (an empty list [] at first).
+### Needs Redis (docker compose up -d). Fill it by hand: docker compose exec redis redis-cli LPUSH dashop:notifications "{...}"
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 56. Read with no token: expect 401
+GET {{Dashop_Api_HostAddress}}/api/notifications
+
+### 57. Read as Operator: expect 403 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+### 58. Redis down: first run "docker compose stop redis", then read. Expect 503 ProblemDetails within about 2 seconds
+### (not a hang, not a 500). Run "docker compose start redis" and read again: expect 200.
+GET {{Dashop_Api_HostAddress}}/api/notifications
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 58b. THE WHOLE FLOW (needs Kafka and Redis up, and the API running: the consumer lives inside it):
+###   1. Send request 47 (POST): expect 202. The message is now in Kafka only.
+###   2. Send request 55 (GET) about a second later: expect the same message at the top of the list.
+###   3. In the API log: Saved notification <id> "<title>" <severity> (partition 0, offset N).
+###   4. In Kafka UI > Consumers > dashop-notifications: lag 0.
+### If the message does not show up: read the API log (Kafka or Redis warnings), then Kafka UI > Consumers.
+
+############################################################
 ### OPENAPI (Development only, no token needed)
 ############################################################
 
-### 47. OpenAPI document: expect 200 and JSON
+### 59. OpenAPI document: expect 200 and JSON
 GET {{Dashop_Api_HostAddress}}/openapi/v1.json
 Accept: application/json

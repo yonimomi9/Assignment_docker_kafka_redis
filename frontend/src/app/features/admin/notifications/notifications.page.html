@@ -1,0 +1,84 @@
+<section class="card">
+  <h2>Send a notification</h2>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label class="field">
+      <span>Title</span>
+      <input type="text" formControlName="title" autocomplete="off" [attr.aria-invalid]="!!errorOf('title', 'Title')" />
+      @if (errorOf('title', 'Title'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Body</span>
+      <textarea rows="5" formControlName="body" [attr.aria-invalid]="!!errorOf('body', 'Body')"></textarea>
+      @if (errorOf('body', 'Body'); as message) {
+        <span class="field-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Severity</span>
+      <select formControlName="severity">
+        @for (severity of severities; track severity) {
+          <option [value]="severity">{{ severity }}</option>
+        }
+      </select>
+    </label>
+
+    @if (store.error()) {
+      <p class="message error" role="alert">{{ store.error() }}</p>
+    }
+    @if (store.success()) {
+      <p class="message success" role="status">{{ store.success() }}</p>
+    }
+
+    <button type="submit" class="send" [disabled]="store.sending()">{{ store.sending() ? 'Sending…' : 'Send' }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="list-header">
+    <h2>Messages</h2>
+    <button type="button" class="send" [disabled]="store.loading()" (click)="store.load()">
+      {{ store.loading() ? 'Loading…' : 'Show messages' }}
+    </button>
+  </div>
+
+  @if (store.loadError()) {
+    <p class="note error" role="alert">{{ store.loadError() }}</p>
+  } @else if (store.loading()) {
+    <p class="note">Loading…</p>
+  } @else if (!store.loaded()) {
+    <p class="note">Press "Show messages" to see the latest 20.</p>
+  } @else if (store.items().length === 0) {
+    <p class="note">No messages yet</p>
+  } @else {
+    <div class="scroll scroll-blue">
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Title</th>
+            <th>Body</th>
+            <th>Sent by</th>
+            <th>Sent at</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of store.items(); track item.id) {
+            <tr>
+              <td><span class="badge {{ item.severity.toLowerCase() }}">{{ item.severity }}</span></td>
+              <td class="wrap">{{ item.title }}</td>
+              <td class="wrap">{{ item.body }}</td>
+              <td>{{ item.sentBy }}</td>
+              <!-- The API sends UTC. The date pipe shows it in the browser's own time zone. -->
+              <td>{{ item.createdAt | date: 'd MMM y, HH:mm:ss' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

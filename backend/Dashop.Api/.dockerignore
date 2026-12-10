@@ -1,0 +1,18 @@
+# Build output: the image builds its own.
+bin/
+obj/
+
+# Your local data files (they hold password hashes). The container creates its own in a volume.
+Data/
+
+# Local development settings (localhost addresses and the dev key). Not needed in the image.
+appsettings.Development.json
+
+# Not part of the app
+.vs/
+.git/
+node_modules/
+*.http
+*.user
+Dockerfile
+.dockerignore

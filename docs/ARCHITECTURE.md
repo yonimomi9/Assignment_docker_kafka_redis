@@ -22,7 +22,7 @@ A fullstack site: an ASP.NET Core (.NET 10) server, an Angular 22 client, and sa
 
 `Component → Store → Service → API → Controller → Service → Repository → JSON file`
 
-In development the Angular proxy forwards `/api` from port 4200 to 5080, so there is no CORS.
+The page always calls the relative URL `/api/...`, so there is no CORS. In development the Angular proxy forwards `/api` from port 4200 to 5080. In Docker, nginx in the `web` container forwards `/api` to `api:8080` (the address comes from the `API_UPSTREAM` variable) and serves `index.html` for the Angular routes.
 
 # Authentication and roles
 
@@ -42,3 +42,17 @@ In development the Angular proxy forwards `/api` from port 4200 to 5080, so ther
 | PUT | /api/users/{id} | Admin | the same fields plus optional roles. 404 / 409 |
 | DELETE | /api/users/{id} | Admin | 204. 409 for yourself or the last Admin |
 | GET | /api/messages | logged in | limit (1-100). Sample messages, read-only |
+| POST | /api/notifications | Admin | title, body, severity (`Info`, `Warning`, `Critical`). The server adds id, createdAt and sentBy. 202 once Kafka confirmed it. 503 if Kafka is down |
+| GET | /api/notifications | Admin | The last 20 from Redis, newest first. 503 if Redis is down |
+
+# Notifications (Kafka and Redis)
+
+`POST /api/notifications` → Kafka topic `admin-notifications` → `NotificationConsumer` (a BackgroundService in the API) → Redis list `dashop:notifications` → `GET /api/notifications`.
+
+- The producer waits for Kafka's confirmation. The consumer reads from the beginning when its group `dashop-notifications` is new, saves with LPUSH + LTRIM (20 items), and commits the offset only after the save.
+- A bad message is logged and skipped. A Kafka or Redis outage is retried; the loop never exits and the API keeps running.
+- The topic is created by the first send (auto-create), so a clean clone needs no manual step.
+
+# Docker
+
+`docker compose up --build` starts kafka, kafka-ui, redis, api and web. The api waits for healthy kafka and redis. Addresses and secrets come from environment variables (`.env` holds development-only values). The JSON data files live in the `api-data` volume.

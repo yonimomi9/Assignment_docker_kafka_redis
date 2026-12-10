@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using Dashop.Api.Infrastructure;
 using Dashop.Api.Infrastructure.Options;
@@ -11,6 +12,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using StackExchange.Redis;
 
 namespace Dashop.Api.Extensions;
 
@@ -22,11 +25,16 @@ public static class ServiceCollectionExtensions
         services.Configure<DataOptions>(configuration.GetSection(DataOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+        services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.SectionName));
+        services.Configure<RedisOptions>(configuration.GetSection(RedisOptions.SectionName));
 
         // Singletons: shared by all requests (the file lock lives inside the store).
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IKafkaProducer, KafkaProducer>();
+        services.AddSingleton<IConnectionMultiplexer>(sp => CreateRedisConnection(sp));
+        services.AddSingleton<INotificationRepository, RedisNotificationRepository>();
         services.AddSingleton(sp => CreateStore<User>(sp, "users.json"));
         services.AddSingleton<IUserRepository, JsonUserRepository>();
         services.AddSingleton<UsersSeeder>();
@@ -42,6 +50,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStationService, StationService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMessageService, MessageService>();
+        services.AddScoped<INotificationService, NotificationService>();
+
+        // The one background worker: Kafka -> Redis.
+        services.AddHostedService<NotificationConsumer>();
 
         return services;
     }
@@ -74,6 +86,69 @@ public static class ServiceCollectionExtensions
         // A failed role or policy check answers with a 403 ProblemDetails (401 stays as it is).
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationHandler>();
         return services;
+    }
+
+    /// <summary>
+    /// The OpenAPI document, with a "Bearer" login option added. Swagger UI reads it and shows an Authorize button,
+    /// so a JWT from /api/auth/login can be pasted once and is then sent with every call.
+    /// </summary>
+    public static IServiceCollection AddDashopOpenApi(this IServiceCollection services)
+    {
+        services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    Description = "The token from POST /api/auth/login. Paste only the token, without the word Bearer."
+                };
+
+                // One requirement for all endpoints. A public one (login) simply ignores the header.
+                document.Security ??= [];
+                document.Security.Add(new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+                return Task.CompletedTask;
+            });
+        });
+        return services;
+    }
+
+    /// <summary>
+    /// The one shared Redis connection. It does not throw when Redis is down: it keeps retrying in the background,
+    /// so the API starts anyway and a call fails fast (a few seconds at most) instead of hanging.
+    /// </summary>
+    private static ConnectionMultiplexer CreateRedisConnection(IServiceProvider sp)
+    {
+        var address = sp.GetRequiredService<IOptions<RedisOptions>>().Value.ConnectionString;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            throw new InvalidOperationException("Redis:ConnectionString must be set (env var Redis__ConnectionString).");
+        }
+
+        var config = ConfigurationOptions.Parse(address);
+        config.AbortOnConnectFail = false;  // start even if Redis is down
+        config.ConnectTimeout = 2000;       // ms to wait while connecting
+        config.AsyncTimeout = 2000;         // ms one command may take before it fails
+        config.SyncTimeout = 2000;
+
+        // "localhost" on Windows is tried as ::1 first, but Docker publishes Redis on IPv4 only, so the connection never
+        // opens (same trap as with Kafka). Use the IPv4 loopback instead. Other names (like "redis" in Docker) stay.
+        for (var i = 0; i < config.EndPoints.Count; i++)
+        {
+            if (config.EndPoints[i] is DnsEndPoint { Host: "localhost" } local)
+            {
+                config.EndPoints[i] = new IPEndPoint(IPAddress.Loopback, local.Port);
+            }
+        }
+
+        return ConnectionMultiplexer.Connect(config);
     }
 
     private static JsonFileStore<T> CreateStore<T>(IServiceProvider sp, string fileName)

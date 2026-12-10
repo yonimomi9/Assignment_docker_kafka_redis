@@ -1,0 +1,92 @@
+name: dashop
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    ports:
+      # 127.0.0.1: reachable from this computer only, not from the network (all published ports).
+      - "127.0.0.1:9092:9092"
+    environment:
+      # One node that is both the broker and the controller (KRaft, no Zookeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Two client addresses: kafka:29092 for containers, localhost:9092 for this computer.
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # The consumer offsets topic defaults to 3 copies; there is only 1 broker.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # A topic is created the first time someone sends to it, so a clean clone needs no manual step.
+      # (Kafka's default is already true; it is written here so the behavior is visible and on purpose.)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      # Healthy = the broker answers on the same address the api will use. "Started" is not "ready to answer".
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: dashop
+      # A container, so it uses the internal Kafka address.
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      # redis-cli ping prints PONG when Redis is ready.
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend/Dashop.Api
+    ports:
+      # Container port 8080 is the API; 5000 is the door on this computer (this computer only).
+      - "127.0.0.1:5000:8080"
+    environment:
+      # Inside Docker the other services are reached by their service names (Docker's own DNS).
+      # Same code as on your computer: there the addresses come from appsettings.Development.json (localhost).
+      Kafka__BootstrapServers: kafka:29092
+      Redis__ConnectionString: redis:6379
+      # Secrets come from the .env file (development only). Compose stops with a message if one is missing.
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is missing, see the .env file}
+      Seed__InitialPassword: ${SEED_INITIAL_PASSWORD:?SEED_INITIAL_PASSWORD is missing, see the .env file}
+      # ASPNETCORE_ENVIRONMENT is not set on purpose: the container then runs as Production (no Swagger).
+    volumes:
+      # The JSON data files (users, stations, messages) live in a named volume, so they survive `down` and a rebuild.
+      - api-data:/app/Data
+    depends_on:
+      # Wait until Kafka and Redis answer, not only until their containers have started.
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      # nginx listens on 80 inside; 4200 is the door on this computer (this computer only).
+      - "127.0.0.1:4200:80"
+    environment:
+      # Where nginx forwards /api. "api" is the service name above (Docker's own DNS).
+      # The default is here; a shell variable or .env can override it.
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:8080}
+    depends_on:
+      # nginx looks up the name "api" when it starts and refuses to start if it is unknown.
+      # The name exists once the api container has started.
+      - api
+
+volumes:
+  api-data:
