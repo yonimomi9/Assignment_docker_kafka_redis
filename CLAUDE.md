@@ -2,7 +2,7 @@
 
 Course project: a NAC-style admin dashboard (a copy of Dashop). The goal is a correct fullstack structure (layers, OOP, DI, real client-server flow), not real NAC logic.
 
-**Current work:** add Docker, Kafka and Redis (system notifications). The task: `docs/TASK.md`. `docs/PLAN.md` is the old Dashop plan (all done). How to run and the logins: `README.md`. Layers, auth and the API: `docs/ARCHITECTURE.md`. Designs: `docs/design/*.png` (ask the user for Figma CSS instead of guessing exact values).
+**Current work:** add Docker, Kafka and Redis (system notifications). The task: `docs/TASK.md`. How to run and the logins: `README.md`. Layers, auth and the API: `docs/ARCHITECTURE.md`. Designs: `docs/design/*.png` (ask the user for Figma CSS instead of guessing exact values).
 
 Stack: .NET 10 Web API (Controllers, JWT, BCrypt, OpenAPI), Angular 22 (standalone, signals, Reactive Forms, plain CSS tokens, Rubik), JSON files in `backend/Dashop.Api/Data/`. New: Docker Compose, Kafka (`Confluent.Kafka`), Redis (`StackExchange.Redis`). No database, no UI library, no NgRx.
 
