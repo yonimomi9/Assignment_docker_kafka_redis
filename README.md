@@ -71,16 +71,7 @@ A message the app should show must be this JSON (one line, a new `id` each time)
 
 `.env` is committed on purpose and holds **development-only** sample values (the JWT key and the password given to the seeded users). `docker compose` reads it by itself. Never use these values in a real deployment: put real secrets in the server's environment instead. Addresses (Kafka, Redis, the API behind nginx) are not in code: they come from environment variables in `docker-compose.yml`.
 
-## Without Docker (development)
-
-Needs the .NET 10 SDK and Node.js 26. Stop the `api` container first: two APIs would be two consumers in the same Kafka group. Kafka and Redis still run in Docker (`docker compose up -d kafka redis`).
-
-```
-cd backend/Dashop.Api && dotnet run          # API on http://localhost:5080 (Swagger at /swagger)
-cd frontend && npm install && npm start      # app on http://localhost:4200, proxies /api to :5080
-```
-
-Image versions are pinned. Redis is `redis:7.4-alpine`, not the task's `redis:7-alpine`: the `7-alpine` tag moves to every new 7.x release, while `7.4-alpine` stays on 7.4, so a later clone gets the same Redis version line.
+Redis is pinned to `redis:7.4-alpine` (the task says `redis:7-alpine`, but that tag moves with every 7.x release).
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -90,4 +81,12 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Stage 6: what happened to the messages and why
 
-> *To write yourself: what happened to the 3 messages sent while the API container was stopped, and why (hint: offsets and the consumer group).*
+I stopped the api container and sent 3 messages straight into Kafka with the console producer. They waited in the kafka container, in the topic admin-notifications, partition 0, at offsets 1, 2 and 3. Offset 0 was a normal message I sent before the stop.
+
+Nothing was lost because Kafka writes every message to its own log and keeps it. Reading a message does not delete it, and the kafka container kept running the whole time. Only the api was stopped. A normal HTTP call to a stopped service would just have failed.
+
+For each consumer group Kafka remembers one number per partition: the offset of the next message to read. Our group dashop-notifications was at 1, and the log ended at 4, so the lag (log end minus current offset) was 3 while the api was off. Before the stop it was 0.
+
+When I started the api again, the consumer rejoined the group and read offsets 1, 2 and 3. It saved them to Redis and committed. The position went to 4, the lag went back to 0, and the messages showed up in the table.
+
+The consumer saves to Redis first and commits second. If the app crashes between the two, the message is read again and I get a duplicate. If it committed first and crashed before saving, Kafka would think the message was done and it would be lost for good.
