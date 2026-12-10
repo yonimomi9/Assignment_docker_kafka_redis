@@ -52,9 +52,8 @@ services:
 
   api:
     build: ./backend/Dashop.Api
-    ports:
-      # Container port 8080 is the API; 5000 is the door on this computer (this computer only).
-      - "127.0.0.1:5000:8080"
+    # No "ports:" on purpose: two replicas cannot both take host port 5000. The browser reaches the API through the
+    # web service (nginx), which finds the replicas by the name "api" on the private network.
     environment:
       # Inside Docker the other services are reached by their service names (Docker's own DNS).
       # Same code as on your computer: there the addresses come from appsettings.Development.json (localhost).

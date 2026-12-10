@@ -19,7 +19,7 @@ That one command builds and starts all five services (kafka, kafka-ui, redis, ap
 |---|---|
 | The app | http://localhost:4200 |
 | Kafka UI (topics, messages, consumer group) | http://localhost:8080 |
-| The API directly (for curl; no Swagger, it runs as Production) | http://localhost:5000 |
+| The API (for curl; no Swagger, it runs as Production). It has no port of its own: it is reached through the app | http://localhost:4200/api/... |
 
 **Logins:**
 
@@ -44,50 +44,20 @@ docker compose down -v    # also deletes the api-data volume
 
 If something fails, read the logs first: `docker compose ps -a`, then `docker compose logs api` (or `web`, `kafka`, `redis`).
 
-## Kafka from the command line
+## How a message travels
 
-Run these in PowerShell from the repository root, while the stack is running.
+When an admin presses Send, the browser sends a POST to /api/notifications. nginx (the web container) passes it to the api, which checks the token and the fields, adds the id, the time and the sender, and gives the message to Kafka (topic admin-notifications). The api answers 202 right away. That means "received", because at that moment the message is only in Kafka.
 
-```
-# create the topic (optional: the first send from the app creates it; this one can be repeated safely)
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic admin-notifications --partitions 1 --replication-factor 1
-
-# send: type one message per line at the ">" prompt, then press Ctrl+C (typing "exit" would send the word as a message)
-docker compose exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:29092 --topic admin-notifications
-
-# read everything from the beginning; press Ctrl+C to stop
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic admin-notifications --from-beginning
-```
-
-A message the app should show must be this JSON (one line, a new `id` each time). Anything else is skipped with a warning in `docker compose logs api`.
-
-```
-{"id":"11111111-1111-1111-1111-111111111111","title":"from the console","body":"typed in the terminal","severity":"Info","createdAt":"2026-12-10T12:00:00+00:00","sentBy":"console"}
-```
-
-`severity` is exactly `Info`, `Warning` or `Critical`.
-
-## The `.env` file
-
-`.env` is committed on purpose and holds **development-only** sample values (the JWT key and the password given to the seeded users). `docker compose` reads it by itself. Never use these values in a real deployment: put real secrets in the server's environment instead. Addresses (Kafka, Redis, the API behind nginx) are not in code: they come from environment variables in `docker-compose.yml`.
-
-## Without Docker (development)
-
-Needs the .NET 10 SDK and Node.js 26. Stop the `api` container first: two APIs would be two consumers in the same Kafka group. Kafka and Redis still run in Docker (`docker compose up -d kafka redis`).
-
-```
-cd backend/Dashop.Api && dotnet run          # API on http://localhost:5080 (Swagger at /swagger)
-cd frontend && npm install && npm start      # app on http://localhost:4200, proxies /api to :5080
-```
-
-Image versions are pinned. Redis is `redis:7.4-alpine`, not the task's `redis:7-alpine`: the `7-alpine` tag moves to every new 7.x release, while `7.4-alpine` stays on 7.4, so a later clone gets the same Redis version line.
-
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## The flow, in my words
-
-> *To write yourself: a drawing of the flow from the browser to Kafka and Redis and back, explained in your own words.*
+A consumer inside the api reads the topic, saves the message in a Redis list (the newest 20), pushes it to the open browsers through a WebSocket (SignalR) for the toast, and then commits. When I press "Show messages", the api reads the list from Redis and never asks Kafka. So Kafka carries and remembers the messages, and Redis is the quick shelf the screen reads.
 
 ## Stage 6: what happened to the messages and why
 
-> *To write yourself: what happened to the 3 messages sent while the API container was stopped, and why (hint: offsets and the consumer group).*
+I stopped the api and sent 3 messages into Kafka with the console producer. They waited in the kafka container, in the topic admin-notifications, partition 0, at offsets 1 to 3 (offset 0 was an earlier message). They were not lost because Kafka keeps every message in its log and reading does not delete it, and only the api was stopped, not Kafka.
+
+For each consumer group Kafka remembers the offset of the next message to read. Our group was at 1 and the log ended at 4, so the lag was 3 while the api was off (0 before). When the api started, the consumer read offsets 1 to 3, saved them to Redis and committed, so the lag went back to 0 and the messages showed up in the table. The consumer saves first and commits second, so a crash in between gives a duplicate, not a lost message.
+
+## Extra challenge: two api replicas (docker compose up -d --scale api=2)
+
+I removed the fixed port 5000 from the api, because two replicas cannot share it (the browser goes through nginx anyway). The messages were fine: only one replica owns the single partition, the other waits, and every message was saved once. The toast broke, because only the owner pushes and each replica only knows its own browsers, so only some browsers got it. Also, the negotiate request and the WebSocket could land on different replicas, and then the connection failed with a 404 (8 of 20 in my test).
+
+I fixed the toast with a Redis backplane, so a push reaches the browsers of both replicas. I fixed the connection by skipping negotiate and using only WebSocket. The backplane alone would not fix the 404, and skipping negotiate means there is no fallback transport. If Redis is down there is no toast. One thing I did not fix: the JSON files on the shared volume are not safe for two writers (I saw failed requests and lost writes), and a real fix needs a database, so I keep one replica for writing.

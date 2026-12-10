@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Confluent.Kafka;
+using Dashop.Api.Dtos;
 using Dashop.Api.Infrastructure.Options;
 using Dashop.Api.Models;
 using Dashop.Api.Repositories.Interfaces;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 
 namespace Dashop.Api.Infrastructure;
@@ -18,9 +20,11 @@ public sealed class NotificationConsumer : BackgroundService
     private static readonly TimeSpan PollWait = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SameProblemLogEvery = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(3);
 
     private readonly KafkaOptions _kafka;
     private readonly INotificationRepository _repository;
+    private readonly IHubContext<NotificationsHub> _hub;
     private readonly ILogger<NotificationConsumer> _logger;
 
     // When each kind of problem was last logged, so the same problem is not logged every few seconds
@@ -29,8 +33,10 @@ public sealed class NotificationConsumer : BackgroundService
     private readonly Lock _problemsLock = new();
     private volatile bool _fatal;
 
-    public NotificationConsumer(IOptions<KafkaOptions> options, INotificationRepository repository, ILogger<NotificationConsumer> logger)
+    public NotificationConsumer(IOptions<KafkaOptions> options, INotificationRepository repository,
+        IHubContext<NotificationsHub> hub, ILogger<NotificationConsumer> logger)
     {
+        _hub = hub;
         _kafka = options.Value;
         if (string.IsNullOrWhiteSpace(_kafka.BootstrapServers) || string.IsNullOrWhiteSpace(_kafka.Topic)
             || string.IsNullOrWhiteSpace(_kafka.GroupId))
@@ -154,6 +160,7 @@ public sealed class NotificationConsumer : BackgroundService
                     }
                 }
 
+                PushToClients(notification, result, ct); // after the save, before the commit; never throws
                 return true;
             }
             catch (RedisUnavailableException ex)
@@ -169,6 +176,30 @@ public sealed class NotificationConsumer : BackgroundService
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Tells every connected browser about the new message (the live toast). Best effort: Redis already has the message
+    /// and is the truth, so if this fails we log a warning and go on. It must never stop the commit or the loop.
+    /// </summary>
+    private void PushToClients(Notification notification, ConsumeResult<Ignore, string> result, CancellationToken ct)
+    {
+        try
+        {
+            // A slow or stuck connection must not hold the consumer for long: give the push 3 seconds at most.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(PushTimeout);
+            _hub.Clients.All
+                .SendAsync(NotificationsHub.EventName, NotificationDto.From(notification), timeout.Token)
+                .GetAwaiter().GetResult();
+            _logger.LogInformation("Pushed notification {Id} to the connected clients (offset {Offset})",
+                notification.Id, result.Offset.Value);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not push notification {Id} to the clients (it is saved in Redis, so it still shows in the table)",
+                notification.Id);
+        }
     }
 
     private IConsumer<Ignore, string> BuildConsumer() =>
