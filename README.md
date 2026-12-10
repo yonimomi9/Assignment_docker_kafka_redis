@@ -1,4 +1,4 @@
-# DASHOP
+# DASHOP - Docker, Kafka & Redis version
 
 A fullstack course project: an admin dashboard in the style of a network access control system (ASP.NET Core 10 API + Angular 22), with a system notifications screen for Admins.
 A notification goes Angular → API → Kafka → a consumer inside the API → Redis → back to the screen. Everything runs in Docker.
