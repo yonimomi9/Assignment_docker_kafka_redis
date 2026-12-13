@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dashop.Api.Infrastructure;
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Infrastructure.Options;
 using Dashop.Api.Middleware;
 using Dashop.Api.Models;
@@ -12,6 +13,7 @@ using Dashop.Api.Services;
 using Dashop.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -33,6 +35,8 @@ public static class ServiceCollectionExtensions
         services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.SectionName));
         services.Configure<RedisOptions>(configuration.GetSection(RedisOptions.SectionName));
 
+        AddDashopDatabase(services, configuration);
+
         // Singletons: shared by all requests (the file lock lives inside the store).
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -40,8 +44,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IKafkaProducer, KafkaProducer>();
         services.AddSingleton<IConnectionMultiplexer>(sp => CreateRedisConnection(sp));
         services.AddSingleton<INotificationRepository, RedisNotificationRepository>();
-        services.AddSingleton(sp => CreateStore<User>(sp, "users.json"));
-        services.AddSingleton<IUserRepository, JsonUserRepository>();
+        services.AddSingleton(sp => CreateStore<User>(sp, "users.json")); // only read, for the one-time import
+        services.AddSingleton<IUserRepository, MySqlUserRepository>();
         services.AddSingleton<UsersSeeder>();
         services.AddSingleton(sp => CreateStore<Station>(sp, "stations.json"));
         services.AddSingleton<IStationRepository, JsonStationRepository>();
@@ -163,6 +167,18 @@ public static class ServiceCollectionExtensions
             });
         });
         return services;
+    }
+
+    /// <summary>A factory, not a scoped DbContext: the repositories are singletons.</summary>
+    private static void AddDashopDatabase(IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Dashop");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:Dashop must be set (env var ConnectionStrings__Dashop).");
+        }
+
+        services.AddDbContextFactory<DashopDbContext>(options => options.UseMySQL(connectionString));
     }
 
     /// <summary>

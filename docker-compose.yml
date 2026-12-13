@@ -51,7 +51,7 @@ services:
       retries: 10
 
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4.13
     ports:
       # For tools on this computer only; containers use mysql:3306 on the private network.
       - "127.0.0.1:3306:3306"
@@ -83,6 +83,7 @@ services:
       # Same code as on your computer: there the addresses come from appsettings.Development.json (localhost).
       Kafka__BootstrapServers: kafka:29092
       Redis__ConnectionString: redis:6379
+      ConnectionStrings__Dashop: server=mysql;port=3306;database=dashop;user=${MYSQL_USER};password=${MYSQL_PASSWORD}
       # Secrets come from the .env file (development only). Compose stops with a message if one is missing.
       Jwt__Key: ${JWT_KEY:?JWT_KEY is missing, see the .env file}
       Seed__InitialPassword: ${SEED_INITIAL_PASSWORD:?SEED_INITIAL_PASSWORD is missing, see the .env file}

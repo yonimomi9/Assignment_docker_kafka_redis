@@ -2,8 +2,10 @@ using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Dashop.Api.Extensions;
 using Dashop.Api.Infrastructure;
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Middleware;
 using Dashop.Api.Repositories.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +26,13 @@ var app = builder.Build();
 app.Services.GetRequiredService<IKafkaProducer>();
 app.Services.GetRequiredService<INotificationRepository>(); // creates the Redis connection now (a wrong setting fails at start)
 
-// Create sample data files on first run.
+// Create or update the MySQL tables before anything reads them.
+await using (var db = await app.Services.GetRequiredService<IDbContextFactory<DashopDbContext>>().CreateDbContextAsync())
+{
+    await db.Database.MigrateAsync();
+}
+
+// Fill the empty users table and create the sample data files on first run.
 await app.Services.GetRequiredService<UsersSeeder>().SeedAsync();
 await app.Services.GetRequiredService<StationsSeeder>().SeedAsync();
 await app.Services.GetRequiredService<MessagesSeeder>().SeedAsync();
