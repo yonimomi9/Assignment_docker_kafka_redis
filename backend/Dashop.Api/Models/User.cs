@@ -1,11 +1,8 @@
-using System.Text.Json.Serialization;
-
 namespace Dashop.Api.Models;
 
 /// <summary>A person who can log in. Stored in the MySQL table "users".</summary>
 public sealed class User
 {
-    [JsonConstructor]
     public User(
         int id,
         string username,

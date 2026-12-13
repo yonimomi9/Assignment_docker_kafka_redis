@@ -1,8 +1,10 @@
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Dashop.Api.Infrastructure;
 
-/// <summary>Creates stations.json with sample stations on first run. Does nothing if the file exists.</summary>
+/// <summary>Fills an empty stations table with sample stations. Does nothing when the table has rows.</summary>
 public sealed class StationsSeeder
 {
     private const string NoInfo = "מידע לא זמין"; // Hebrew: "information not available", as in the design
@@ -19,18 +21,19 @@ public sealed class StationsSeeder
         ("New Device", "acl"),
     ];
 
-    private readonly JsonFileStore<Station> _store;
+    private readonly IDbContextFactory<DashopDbContext> _contexts;
     private readonly TimeProvider _time;
 
-    public StationsSeeder(JsonFileStore<Station> store, TimeProvider time)
+    public StationsSeeder(IDbContextFactory<DashopDbContext> contexts, TimeProvider time)
     {
-        _store = store;
+        _contexts = contexts;
         _time = time;
     }
 
     public async Task SeedAsync(CancellationToken ct = default)
     {
-        if (_store.Exists())
+        await using var db = await _contexts.CreateDbContextAsync(ct);
+        if (await db.Stations.AnyAsync(ct))
         {
             return;
         }
@@ -49,7 +52,7 @@ public sealed class StationsSeeder
             var station = new Station(i, mac, ip, switchDetails, os, reason, blockType, StationStatus.Blocked, null);
 
             // Stations 4 to 7 are released for a few hours. 8 and 9 were released and the time has already passed
-            // (they stay "Released" in the file until the expiry step puts them back to Blocked).
+            // (they stay "Released" in the table until the expiry step puts them back to Blocked).
             if (i is >= 4 and <= 7)
             {
                 station.Release(hours: i % 2 == 0 ? 1 : 10, now);
@@ -62,6 +65,7 @@ public sealed class StationsSeeder
             stations.Add(station);
         }
 
-        await _store.WriteAllAsync(stations, ct);
+        db.Stations.AddRange(stations);
+        await db.SaveChangesAsync(ct);
     }
 }

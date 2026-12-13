@@ -1,17 +1,14 @@
-using System.Text.Json.Serialization;
-
 namespace Dashop.Api.Models;
 
-/// <summary>One line on the Message board. Stored in messages.json.</summary>
+/// <summary>One line on the Message board. Stored in the MySQL table "messages".</summary>
 public sealed class Message
 {
-    [JsonConstructor]
     public Message(int id, MessageType type, string text, DateTimeOffset createdAt)
     {
         Id = id;
         Type = type;
         Text = text;
-        CreatedAt = createdAt;
+        CreatedAt = createdAt.ToStoredPrecision();
     }
 
     public int Id { get; private set; }

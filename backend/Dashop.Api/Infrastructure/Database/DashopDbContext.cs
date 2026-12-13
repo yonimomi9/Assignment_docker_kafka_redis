@@ -10,6 +10,8 @@ namespace Dashop.Api.Infrastructure.Database;
 public sealed class DashopDbContext(DbContextOptions<DashopDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<Station> Stations => Set<Station>();
+    public DbSet<Message> Messages => Set<Message>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +25,34 @@ public sealed class DashopDbContext(DbContextOptions<DashopDbContext> options) :
             (a, b) => a!.SequenceEqual(b!),
             list => list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
             list => list.ToList());
+
+        // Times are stored as UTC. MySQL gives them back without a time zone, so UTC is put back on reading.
+        var utcConverter = new ValueConverter<DateTimeOffset, DateTime>(
+            time => time.UtcDateTime,
+            stored => new DateTimeOffset(DateTime.SpecifyKind(stored, DateTimeKind.Utc)));
+
+        modelBuilder.Entity<Station>(station =>
+        {
+            station.ToTable("stations");
+            station.HasKey(s => s.Id);
+            station.Property(s => s.Mac).HasMaxLength(20);
+            station.Property(s => s.Ip).HasMaxLength(45);
+            station.Property(s => s.SwitchDetails).HasMaxLength(100);
+            station.Property(s => s.OperatingSystem).HasMaxLength(50);
+            station.Property(s => s.Faculty).HasMaxLength(50);
+            station.Property(s => s.BlockType).HasMaxLength(50);
+            station.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
+            station.Property(s => s.ReleasedUntil).HasConversion(utcConverter).HasColumnType("datetime(6)");
+        });
+
+        modelBuilder.Entity<Message>(message =>
+        {
+            message.ToTable("messages");
+            message.HasKey(m => m.Id);
+            message.Property(m => m.Type).HasConversion<string>().HasMaxLength(20);
+            message.Property(m => m.Text).HasMaxLength(500);
+            message.Property(m => m.CreatedAt).HasConversion(utcConverter).HasColumnType("datetime(6)");
+        });
 
         modelBuilder.Entity<User>(user =>
         {

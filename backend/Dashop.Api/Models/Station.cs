@@ -1,15 +1,12 @@
-using System.Text.Json.Serialization;
-
 namespace Dashop.Api.Models;
 
 /// <summary>
-/// A device (endpoint) on the network. Stored in stations.json.
+/// A device (endpoint) on the network. Stored in the MySQL table "stations".
 /// Field names follow the column headers of the Figma table.
 /// "Faculty" keeps the name from the design and means the block reason.
 /// </summary>
 public sealed class Station
 {
-    [JsonConstructor]
     public Station(
         int id,
         string mac,
@@ -58,7 +55,7 @@ public sealed class Station
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(hours);
 
         Status = StationStatus.Released;
-        ReleasedUntil = now.AddHours(hours);
+        ReleasedUntil = now.AddHours(hours).ToStoredPrecision();
     }
 
     /// <summary>

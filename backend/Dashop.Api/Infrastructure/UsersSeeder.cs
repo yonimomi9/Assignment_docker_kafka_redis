@@ -6,22 +6,16 @@ using Microsoft.Extensions.Options;
 
 namespace Dashop.Api.Infrastructure;
 
-/// <summary>
-/// Fills an empty users table: from users.json when it exists (same ids and password hashes), otherwise with
-/// sample users. Does nothing when the table has users. The file is only read, never changed.
-/// </summary>
+/// <summary>Fills an empty users table with sample users. Does nothing when the table has users.</summary>
 public sealed class UsersSeeder
 {
     private readonly IDbContextFactory<DashopDbContext> _contexts;
-    private readonly JsonFileStore<User> _file;
     private readonly IPasswordHasher _hasher;
     private readonly SeedOptions _options;
 
-    public UsersSeeder(IDbContextFactory<DashopDbContext> contexts, JsonFileStore<User> file, IPasswordHasher hasher,
-        IOptions<SeedOptions> options)
+    public UsersSeeder(IDbContextFactory<DashopDbContext> contexts, IPasswordHasher hasher, IOptions<SeedOptions> options)
     {
         _contexts = contexts;
-        _file = file;
         _hasher = hasher;
         _options = options.Value;
     }
@@ -34,9 +28,7 @@ public sealed class UsersSeeder
             return;
         }
 
-        // An id that is given is kept; AUTO_INCREMENT then continues after the highest one.
-        var users = _file.Exists() ? await _file.ReadAllAsync(ct) : SampleUsers();
-        db.Users.AddRange(users);
+        db.Users.AddRange(SampleUsers());
         await db.SaveChangesAsync(ct);
     }
 

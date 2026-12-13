@@ -6,7 +6,6 @@ using Dashop.Api.Infrastructure;
 using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Infrastructure.Options;
 using Dashop.Api.Middleware;
-using Dashop.Api.Models;
 using Dashop.Api.Repositories;
 using Dashop.Api.Repositories.Interfaces;
 using Dashop.Api.Services;
@@ -29,7 +28,6 @@ public static class ServiceCollectionExtensions
     /// <summary>Registers the app's own services. Later stages add to this method.</summary>
     public static IServiceCollection AddDashop(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<DataOptions>(configuration.GetSection(DataOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.SectionName));
@@ -37,22 +35,20 @@ public static class ServiceCollectionExtensions
 
         AddDashopDatabase(services, configuration);
 
-        // Singletons: shared by all requests (the file lock lives inside the store).
+        // Singletons: shared by all requests.
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         services.AddSingleton<IKafkaProducer, KafkaProducer>();
         services.AddSingleton<IConnectionMultiplexer>(sp => CreateRedisConnection(sp));
         services.AddSingleton<INotificationRepository, RedisNotificationRepository>();
-        services.AddSingleton(sp => CreateStore<User>(sp, "users.json")); // only read, for the one-time import
         services.AddSingleton<IUserRepository, MySqlUserRepository>();
         services.AddSingleton<UsersSeeder>();
-        services.AddSingleton(sp => CreateStore<Station>(sp, "stations.json"));
-        services.AddSingleton<IStationRepository, JsonStationRepository>();
+        services.AddSingleton<IStationRepository, MySqlStationRepository>();
         services.AddSingleton<StationsSeeder>();
-        services.AddSingleton(sp => CreateStore<Message>(sp, "messages.json"));
-        services.AddSingleton<IMessageRepository, JsonMessageRepository>();
+        services.AddSingleton<IMessageRepository, MySqlMessageRepository>();
         services.AddSingleton<MessagesSeeder>();
+        services.AddSingleton<DatabaseInitializer>();
 
         // Scoped: one per request.
         services.AddScoped<IAuthService, AuthService>();
@@ -213,12 +209,5 @@ public static class ServiceCollectionExtensions
         }
 
         return config;
-    }
-
-    private static JsonFileStore<T> CreateStore<T>(IServiceProvider sp, string fileName)
-    {
-        var folder = sp.GetRequiredService<IOptions<DataOptions>>().Value.Path;
-        var root = sp.GetRequiredService<IHostEnvironment>().ContentRootPath;
-        return new JsonFileStore<T>(Path.Combine(root, folder, fileName));
     }
 }

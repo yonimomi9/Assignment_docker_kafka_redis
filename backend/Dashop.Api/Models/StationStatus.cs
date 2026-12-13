@@ -1,6 +1,6 @@
 namespace Dashop.Api.Models;
 
-/// <summary>Blocked or temporarily Released. Stored in stations.json as the word.</summary>
+/// <summary>Blocked or temporarily Released. Stored in MySQL as the word.</summary>
 public enum StationStatus
 {
     Blocked,
