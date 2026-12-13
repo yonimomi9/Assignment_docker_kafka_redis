@@ -16,10 +16,6 @@ export class StationColumnsStore {
   /** The shown columns, always in table order. */
   readonly columns = computed<StationColumn[]>(() => STATION_COLUMNS.filter((c) => this._visible().has(c.key)));
 
-  isVisible(key: StationSortBy): boolean {
-    return this._visible().has(key);
-  }
-
   /** Shows or hides one column. The last shown column cannot be hidden. */
   toggle(key: StationSortBy): void {
     const next = new Set(this._visible());

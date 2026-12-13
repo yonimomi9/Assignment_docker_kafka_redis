@@ -53,6 +53,3 @@ app.MapControllers();
 app.MapHub<NotificationsHub>(ServiceCollectionExtensions.HubPath);
 
 app.Run();
-
-// Lets the integration tests (WebApplicationFactory<Program>) start this exact app.
-public partial class Program;
