@@ -1,8 +1,9 @@
 @Dashop_Api_HostAddress = http://localhost:5080
 
-# Runnable top to bottom. Start the API first (dotnet run in backend/Dashop.Api).
+# Runnable top to bottom. Start the services first (docker compose up -d mysql redis kafka), then the API (dotnet run in backend/Dashop.Api).
 # Requests 1 and 2 save the Admin and Operator tokens; every later request uses them.
-# To start from fresh sample data: stop the API, delete the Data/*.json files, start the API again.
+# The sample data is seeded into empty MySQL tables. To start fresh (this erases the database):
+# docker compose rm -sf mysql api, then docker volume rm dashop_mysql-data, then start again.
 
 ############################################################
 ### AUTH
@@ -162,6 +163,79 @@ Content-Type: application/json
 }
 
 ############################################################
+### STATIONS: get one (any logged-in user); create, update, delete (Admin only). Run in order.
+############################################################
+
+### 23a. Create a station: expect 201, status "Blocked"
+# @name createStation
+POST {{Dashop_Api_HostAddress}}/api/stations
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "mac": "aabbccddeeff",
+  "ip": "10.99.0.1",
+  "switchDetails": "Gi/9/0/1:12.3.4.599",
+  "operatingSystem": "Linux machine",
+  "faculty": "New Device",
+  "blockType": "acl"
+}
+
+### 23b. Get it: expect 200
+GET {{Dashop_Api_HostAddress}}/api/stations/{{createStation.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 23c. Update it (status and release time are not changed by this): expect 200
+PUT {{Dashop_Api_HostAddress}}/api/stations/{{createStation.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "mac": "aabbccddeeff",
+  "ip": "10.99.0.2",
+  "switchDetails": "Gi/9/0/1:12.3.4.599",
+  "operatingSystem": "Linux machine",
+  "faculty": "New Device",
+  "blockType": "acl"
+}
+
+### 23d. Same MAC again: expect 409 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/stations
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "mac": "aabbccddeeff",
+  "ip": "10.99.0.1",
+  "switchDetails": "Gi/9/0/1:12.3.4.599",
+  "operatingSystem": "Linux machine",
+  "faculty": "New Device",
+  "blockType": "acl"
+}
+
+### 23e. As Operator: expect 403 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/stations
+Content-Type: application/json
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+{
+  "mac": "aabbccddeeff",
+  "ip": "10.99.0.1",
+  "switchDetails": "Gi/9/0/1:12.3.4.599",
+  "operatingSystem": "Linux machine",
+  "faculty": "New Device",
+  "blockType": "acl"
+}
+
+### 23f. Delete it: expect 204
+DELETE {{Dashop_Api_HostAddress}}/api/stations/{{createStation.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 23g. Get it again: expect 404 ProblemDetails
+GET {{Dashop_Api_HostAddress}}/api/stations/{{createStation.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+############################################################
 ### USERS: list (Admin only). The seed has 8 users.
 ############################################################
 
@@ -209,6 +283,10 @@ Authorization: Bearer {{login.response.body.$.token}}
   "lastName": "User",
   "email": "new.user@dashop.local"
 }
+
+### 31b. Get the new user: expect 200
+GET {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### 32. Log in as the new user with the initial password (Seed:InitialPassword): expect 200
 POST {{Dashop_Api_HostAddress}}/api/auth/login
@@ -319,8 +397,8 @@ DELETE {{Dashop_Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
 ############################################################
-### MESSAGES (any logged-in user). Read-only: 8 seeded sample messages of 6 types
-### (StationReleased, StationsBlocked, User, Segment, Error, Success). No action writes new ones.
+### MESSAGES: read (any logged-in user); create, update, delete (Admin only). 8 sample messages of 6 types
+### (StationReleased, StationsBlocked, User, Segment, Error, Success). Only the newest 200 are kept.
 ############################################################
 
 ### 43. Messages, default limit 50: expect 200 and the 8 samples, newest first: [{id, type, text, createdAt}, ...]
@@ -337,6 +415,59 @@ Authorization: Bearer {{operatorLogin.response.body.$.token}}
 
 ### 46. Bad limit (allowed 1 to 100): expect 400 ProblemDetails
 GET {{Dashop_Api_HostAddress}}/api/messages?limit=0
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 46a. Create a message as Admin: expect 201; the server sets id and createdAt
+# @name createMessage
+POST {{Dashop_Api_HostAddress}}/api/messages
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "type": "Success",
+  "text": "Backup finished"
+}
+
+### 46b. Get it: expect 200
+GET {{Dashop_Api_HostAddress}}/api/messages/{{createMessage.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 46c. Update it (createdAt stays): expect 200
+PUT {{Dashop_Api_HostAddress}}/api/messages/{{createMessage.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "type": "Error",
+  "text": "Backup failed"
+}
+
+### 46d. Wrong type: expect 400 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/messages
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "type": "Banana",
+  "text": "x"
+}
+
+### 46e. As Operator: expect 403 ProblemDetails
+POST {{Dashop_Api_HostAddress}}/api/messages
+Content-Type: application/json
+Authorization: Bearer {{operatorLogin.response.body.$.token}}
+
+{
+  "type": "Success",
+  "text": "x"
+}
+
+### 46f. Delete it: expect 204
+DELETE {{Dashop_Api_HostAddress}}/api/messages/{{createMessage.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 46g. Delete it again: expect 404 ProblemDetails
+DELETE {{Dashop_Api_HostAddress}}/api/messages/{{createMessage.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
 ############################################################

@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Dashop.Api.Middleware;
 
 /// <summary>
-/// Runs after the authorization check of every request. When the user is logged in but a role or policy says no,
-/// the answer is a 403 ProblemDetails (same shape and content type as the other errors) instead of an empty 403.
-/// Everything else, including the 401 for a missing or bad token, is left to the default handler.
+/// Runs after the authorization check of every request. A missing or bad token (401) and a role that says no (403)
+/// are answered with ProblemDetails, the same shape as the other errors, instead of an empty body.
 /// </summary>
 public sealed class ProblemDetailsAuthorizationHandler : IAuthorizationMiddlewareResultHandler
 {
@@ -21,18 +20,29 @@ public sealed class ProblemDetailsAuthorizationHandler : IAuthorizationMiddlewar
     {
         if (authorizeResult.Forbidden)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "You do not have permission to do this.",
-                Instance = context.Request.Path
-            };
-
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
+            await WriteProblemAsync(context, "You do not have permission to do this.");
             return;
         }
 
+        // Sets 401 and the WWW-Authenticate header when challenged; otherwise runs the endpoint.
         await _default.HandleAsync(next, context, policy, authorizeResult);
+
+        if (authorizeResult.Challenged && !context.Response.HasStarted)
+        {
+            await WriteProblemAsync(context, "You must log in to do this.");
+        }
+    }
+
+    private static Task WriteProblemAsync(HttpContext context, string title)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = context.Response.StatusCode,
+            Title = title,
+            Instance = context.Request.Path
+        };
+
+        return context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
     }
 }

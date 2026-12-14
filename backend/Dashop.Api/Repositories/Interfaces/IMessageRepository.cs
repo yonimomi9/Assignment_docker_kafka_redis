@@ -10,6 +10,14 @@ public interface IMessageRepository
     /// </summary>
     Task<Message> AddAsync(Message message, CancellationToken ct = default);
 
+    Task<Message?> GetByIdAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Saves a changed message (matched by id). False when there is no such message.</summary>
+    Task<bool> UpdateAsync(Message message, CancellationToken ct = default);
+
+    /// <summary>Removes the message. False when there was no message with that id.</summary>
+    Task<bool> DeleteAsync(int id, CancellationToken ct = default);
+
     /// <summary>The newest messages first, at most <paramref name="limit"/>.</summary>
     Task<IReadOnlyList<Message>> GetLatestAsync(int limit, CancellationToken ct = default);
 }

@@ -43,6 +43,8 @@ public sealed class DashopDbContext(DbContextOptions<DashopDbContext> options) :
             station.Property(s => s.BlockType).HasMaxLength(50);
             station.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
             station.Property(s => s.ReleasedUntil).HasConversion(utcConverter).HasColumnType("datetime(6)");
+
+            station.HasIndex(s => s.Mac).IsUnique();
         });
 
         modelBuilder.Entity<Message>(message =>

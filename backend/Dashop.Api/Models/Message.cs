@@ -17,4 +17,15 @@ public sealed class Message
 
     /// <summary>When it happened, in UTC.</summary>
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>A new message, created now. The database gives the id.</summary>
+    public static Message CreateNew(MessageType type, string text, DateTimeOffset now) =>
+        new(0, type, text.Trim(), now);
+
+    /// <summary>Changes type and text. The creation time stays.</summary>
+    public void Update(MessageType type, string text)
+    {
+        Type = type;
+        Text = text.Trim();
+    }
 }

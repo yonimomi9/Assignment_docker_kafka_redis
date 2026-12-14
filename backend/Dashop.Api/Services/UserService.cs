@@ -36,6 +36,9 @@ public sealed class UserService : IUserService
         return new PagedResult<UserDto>(items, matching.Count, query.Page, query.PageSize);
     }
 
+    public async Task<UserDto> GetByIdAsync(int id, CancellationToken ct = default) =>
+        UserDto.From(await _users.GetByIdAsync(id, ct) ?? throw new NotFoundException($"There is no user with id {id}."));
+
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
     {
         EnsureUnique(await _users.GetAllAsync(ct), request.Username, request.Email, exceptId: null);

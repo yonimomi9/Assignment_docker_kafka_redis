@@ -48,6 +48,11 @@ public class UsersController : ControllerBase
         return Ok(await _users.GetUsersAsync(query, ct));
     }
 
+    /// <summary>One user. 404 for an unknown id.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserDto>> GetById(int id, CancellationToken ct) =>
+        Ok(await _users.GetByIdAsync(id, ct));
+
     /// <summary>Creates a user with the initial password from configuration. 201 with the new user; 409 on a duplicate.</summary>
     [HttpPost]
     public async Task<ActionResult<UserDto>> Create([FromBody] CreateUserRequest request, CancellationToken ct)

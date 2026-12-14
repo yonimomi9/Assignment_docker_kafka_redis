@@ -5,11 +5,11 @@ using System.Text.Json.Serialization;
 namespace Dashop.Api.Dtos;
 
 /// <summary>
-/// Reads the severity of a notification request as text, whatever the JSON value is (a word, a number, an object).
-/// So a wrong value always reaches the validation, which answers with our own message, instead of failing inside the
-/// JSON reader with an internal one ("could not be converted to System.String").
+/// Reads a request field as text, whatever the JSON value is (a word, a number, an object). So a wrong value always
+/// reaches the validation, which answers with our own message, instead of failing inside the JSON reader with an
+/// internal one ("could not be converted to System.String").
 /// </summary>
-public sealed class SeverityTextConverter : JsonConverter<string>
+public sealed class AnyValueAsTextConverter : JsonConverter<string>
 {
     public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

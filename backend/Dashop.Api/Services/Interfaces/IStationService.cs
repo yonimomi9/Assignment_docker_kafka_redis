@@ -21,4 +21,16 @@ public interface IStationService
     /// and the new end time replaces the old one even if it is earlier. Only unknown ids are skipped (not an error).
     /// </summary>
     Task<ReleaseStationsResponse> ReleaseAsync(ReleaseStationsRequest request, CancellationToken ct = default);
+
+    /// <summary>One station, with an expired release already put back to Blocked. Unknown id: NotFoundException.</summary>
+    Task<StationDto> GetByIdAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Creates a Blocked station. A MAC that is already used: ConflictException.</summary>
+    Task<StationDto> CreateAsync(SaveStationRequest request, CancellationToken ct = default);
+
+    /// <summary>Changes the details, not status or release time. NotFoundException, or ConflictException for a used MAC.</summary>
+    Task<StationDto> UpdateAsync(int id, SaveStationRequest request, CancellationToken ct = default);
+
+    /// <summary>Removes a station. Unknown id: NotFoundException.</summary>
+    Task DeleteAsync(int id, CancellationToken ct = default);
 }

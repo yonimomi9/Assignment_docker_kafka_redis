@@ -30,7 +30,7 @@ public sealed class ExceptionHandlingMiddleware
         {
             await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict.", ex.Message);
         }
-        catch (DuplicateUserException ex) when (!context.Response.HasStarted)
+        catch (DuplicateValueException ex) when (!context.Response.HasStarted)
         {
             await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict.", ex.Message);
         }

@@ -89,6 +89,9 @@ namespace Dashop.Api.Infrastructure.Database.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Mac")
+                        .IsUnique();
+
                     b.ToTable("stations", (string)null);
                 });
 

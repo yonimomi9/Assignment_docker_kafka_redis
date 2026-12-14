@@ -42,6 +42,27 @@ public sealed class Station
     public StationStatus Status { get; private set; }
     public DateTimeOffset? ReleasedUntil { get; private set; }
 
+    /// <summary>A new station. It starts Blocked; the database gives the id.</summary>
+    public static Station CreateNew(string mac, string ip, string switchDetails, string operatingSystem,
+        string faculty, string blockType)
+    {
+        var station = new Station(0, "", "", "", "", "", "", StationStatus.Blocked, null);
+        station.UpdateDetails(mac, ip, switchDetails, operatingSystem, faculty, blockType);
+        return station;
+    }
+
+    /// <summary>Changes what an admin may edit. Status and release time stay.</summary>
+    public void UpdateDetails(string mac, string ip, string switchDetails, string operatingSystem,
+        string faculty, string blockType)
+    {
+        Mac = mac.Trim().ToLowerInvariant();
+        Ip = ip.Trim();
+        SwitchDetails = switchDetails.Trim();
+        OperatingSystem = operatingSystem.Trim();
+        Faculty = faculty.Trim();
+        BlockType = blockType.Trim();
+    }
+
     /// <summary>Puts the station back to Blocked and clears the release time.</summary>
     public void Block()
     {
