@@ -2,16 +2,17 @@
 
 Course project: a NAC-style admin dashboard (a copy of Dashop). The goal is a correct fullstack structure (layers, OOP, DI, real client-server flow), not real NAC logic.
 
-**Current work:** add Docker, Kafka and Redis (system notifications). The task: `docs/TASK.md`. How to run and the logins: `README.md`. Layers, auth and the API: `docs/ARCHITECTURE.md`. Designs: `docs/design/*.png` (ask the user for Figma CSS instead of guessing exact values).
+**Current work:** add Docker, Kafka and Redis (system notifications). The task: `docs/TASK.md`. How to run and the logins: `README.md`. Layers, auth and the API: `docs/ARCHITECTURE.md`. Designs are in Figma: ask the user for the CSS instead of guessing exact values.
 
-Stack: .NET 10 Web API (Controllers, JWT, BCrypt, OpenAPI), Angular 22 (standalone, signals, Reactive Forms, plain CSS tokens, Rubik), JSON files in `backend/Dashop.Api/Data/`. New: Docker Compose, Kafka (`Confluent.Kafka`), Redis (`StackExchange.Redis`). No database, no UI library, no NgRx.
+Stack: .NET 10 Web API (Controllers, JWT, BCrypt, OpenAPI), Angular 22 (standalone, signals, Reactive Forms, plain CSS tokens, Rubik), MySQL with EF Core (`MySql.EntityFrameworkCore`). New: Docker Compose, Kafka (`Confluent.Kafka`), Redis (`StackExchange.Redis`). No UI library, no NgRx.
 
 ## Backend rules
-- Controller -> Service -> Repository -> `JsonFileStore<T>`; each layer depends only on the interface below it.
+- Controller -> Service -> Repository -> `DashopDbContext` (from a factory); each layer depends only on the interface below it.
 - Controllers: HTTP only, return DTOs. Entities never leave the API, hold their own rules, private setters.
-- Constructor injection only; registration in `Extensions/ServiceCollectionExtensions.cs`. Singletons: `TimeProvider`, stores, repositories, hasher, token service. Services: Scoped.
+- Constructor injection only; registration in `Extensions/ServiceCollectionExtensions.cs`. Singletons: `TimeProvider`, context factory, repositories, seeders, hasher, token service. Services: Scoped.
 - Errors: `ExceptionHandlingMiddleware` returns ProblemDetails; validation with Data Annotations. JSON is camelCase.
-- Expired releases go back to Blocked on `GET /api/stations` (no background service for this; the Kafka consumer is the only BackgroundService). The message board is read-only (seeded samples).
+- Expired releases go back to Blocked on `GET /api/stations` (no background service for this; the Kafka consumer is the only BackgroundService). The message board screen is read-only; an Admin writes messages through the API only.
+- Schema changes are EF migrations in `Infrastructure/Database/Migrations`, applied at startup.
 
 ## Frontend rules
 - Component -> Store (signals, page-level) -> Service (HttpClient) -> API. Components never call HttpClient.
@@ -46,8 +47,8 @@ The user is a student who wants to understand, check and see every step.
 7. End with 3 short check questions; keep the answers hidden until the user asks.
 8. Propose a commit message; only commit when the user asks.
 9. Structure over pixels: a reasonable design match is enough.
-10. Only build screens that have a design (01-06); stub pages stay stubs. **Exception:** the notifications screen is specified in text (`docs/TASK.md`), so build it with minimal styling.
+10. Only build screens that have a design; stub pages stay stubs. **Exceptions:** the notifications screen is specified in text (`docs/TASK.md`), so build it with minimal styling; the Home page (`/home`) was approved without a design.
 11. Logic first: less effort on polish, more on structure and the client-server flow.
-12. No new automated tests. Tests are local only (git-ignored, not in `Dashop.slnx`); if they exist locally and break, fix them. No real-browser pass unless asked; then check 1440 / 768 / 360.
+12. No automated tests. No real-browser pass unless asked; then check 1440 / 768 / 360.
 13. Code, identifiers, comments and commits in English. Explain in simple, short English; never write Hebrew in chat (the terminal cannot render it).
 14. Keep reports short and end each one with a "What to remember" section.

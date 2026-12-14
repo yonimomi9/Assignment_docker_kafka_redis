@@ -23,11 +23,6 @@ export class Topbar {
     return u ? `${u.firstName} ${u.lastName}` : '';
   });
   protected readonly role = computed(() => this.user()?.roles[0] ?? '');
-  /** Placeholder until the avatar photo is available. */
-  protected readonly initials = computed(() => {
-    const u = this.user();
-    return u ? `${u.firstName.charAt(0)}${u.lastName.charAt(0)}`.toUpperCase() : '';
-  });
 
   protected logout(): void {
     this.userMenuOpen.set(false);

@@ -1,7 +1,7 @@
 # DASHOP - Docker, Kafka & Redis version
 
 A fullstack course project: an admin dashboard in the style of a network access control system (ASP.NET Core 10 API + Angular 22), with a system notifications screen for Admins.
-A notification goes Angular → API → Kafka → a consumer inside the API → Redis → back to the screen. Everything runs in Docker.
+Users, stations and board messages are stored in MySQL. A notification goes Angular → API → Kafka → a consumer inside the API → Redis → back to the screen. Everything runs in Docker.
 
 ## Run it
 
@@ -13,12 +13,13 @@ cd Assignment_docker_kafka_redis
 docker compose up --build
 ```
 
-That one command builds and starts all five services (kafka, kafka-ui, redis, api, web). It takes about a minute, and a few minutes the first time (it downloads the images). The ports are bound to `127.0.0.1`, so they are open to this computer only.
+That one command builds and starts all six services (kafka, kafka-ui, redis, mysql, api, web). It takes about a minute, and a few minutes the first time (it downloads the images). The ports are bound to `127.0.0.1`, so they are open to this computer only.
 
 | What | Address |
 |---|---|
 | The app | http://localhost:4200 |
 | Kafka UI (topics, messages, consumer group) | http://localhost:8080 |
+| MySQL (for tools on this computer; containers use `mysql:3306`) | `127.0.0.1:3306` |
 | The API (for curl; no Swagger, it runs as Production). It has no port of its own: it is reached through the app | http://localhost:4200/api/... |
 
 **Logins:**
@@ -28,6 +29,16 @@ That one command builds and starts all five services (kafka, kafka-ui, redis, ap
 | Admin | `israelisrael@gmail.com` | `Dashop123!` |
 | Operator (no Admin settings) | `operator@dashop.local` | `Dashop123!` |
 
+**MySQL client** (inside the container; the password is `MYSQL_PASSWORD` in `.env`):
+
+```
+docker compose exec mysql mysql -u dashop -p --default-character-set=utf8mb4 dashop
+```
+
+Then, for example, `SHOW TABLES;` or `SELECT * FROM stations;`. Times are stored in UTC.
+
+The API creates and updates the tables when it starts (EF Core migrations) and fills each empty table with sample data. The `MYSQL_*` values in `.env` are used only on the first start, while the volume is still empty.
+
 **Try it:** log in as Admin, open Admin settings → Notifications, send a message, press "Show messages". It appears in the table (press again after a second if it is missing: the consumer saves it a moment after the send) and in Kafka UI under Topics → `admin-notifications`.
 
 **Stop:** press Ctrl+C in the window that runs `docker compose up`, or run `docker compose stop` in another one.
@@ -36,13 +47,40 @@ That one command builds and starts all five services (kafka, kafka-ui, redis, ap
 
 ```
 docker compose down       # removes the containers and the network
-docker compose down -v    # also deletes the api-data volume
+docker compose down -v    # also deletes the mysql-data volume (the whole database)
 ```
 
-- After `down` the users, stations and messages are still there (they live in the `api-data` volume). Kafka's topic and the notification list in Redis are gone (they have no volume); the topic is created again by the next send.
+- After `down` the users, stations and messages are still there (they live in the `mysql-data` volume). Kafka's topic and the notification list in Redis are gone (they have no volume); the topic is created again by the next send.
 - After `down -v` everything starts from the sample data again.
 
 If something fails, read the logs first: `docker compose ps -a`, then `docker compose logs api` (or `web`, `kafka`, `redis`).
+
+## CRUD endpoints
+
+All of them need a token (`Authorization: Bearer ...`) from `POST /api/auth/login`. Errors come back as ProblemDetails.
+
+| Method | Route | Who | Success | Errors (besides 401) |
+|---|---|---|---|---|
+| GET | /api/users | Admin | 200 | 400, 403 |
+| GET | /api/users/{id} | Admin | 200 | 403, 404 |
+| POST | /api/users | Admin | 201 | 400, 403, 409 |
+| PUT | /api/users/{id} | Admin | 200 | 400, 403, 404, 409 |
+| DELETE | /api/users/{id} | Admin | 204 | 403, 404, 409 |
+| GET | /api/stations | logged in | 200 | 400 |
+| GET | /api/stations/{id} | logged in | 200 | 404 |
+| POST | /api/stations | Admin | 201 | 400, 403, 409 |
+| PUT | /api/stations/{id} | Admin | 200 | 400, 403, 404, 409 |
+| DELETE | /api/stations/{id} | Admin | 204 | 403, 404 |
+| GET | /api/messages | logged in | 200 | 400 |
+| GET | /api/messages/{id} | logged in | 200 | 404 |
+| POST | /api/messages | Admin | 201 | 400, 403 |
+| PUT | /api/messages/{id} | Admin | 200 | 400, 403, 404 |
+| DELETE | /api/messages/{id} | Admin | 204 | 403, 404 |
+
+- **Stations:** `mac` (12 hex digits, unique), `ip`, `switchDetails`, `operatingSystem`, `faculty`, `blockType`. A new station is Blocked. `status` and `releasedUntil` change only through `POST /api/stations/release` and expiry.
+- **Messages:** `type` (`StationReleased`, `StationsBlocked`, `User`, `Segment`, `Error`, `Success`) and `text` (up to 500 characters). The server sets the id and time, and only the newest 200 are kept.
+
+Ready-made requests are in `backend/Dashop.Api/Dashop.Api.http`.
 
 ## How a message travels
 
@@ -60,4 +98,4 @@ For each consumer group Kafka remembers the offset of the next message to read. 
 
 I removed the fixed port 5000 from the api, because two replicas cannot share it (the browser goes through nginx anyway). The messages were fine: only one replica owns the single partition, the other waits, and every message was saved once. The toast broke, because only the owner pushes and each replica only knows its own browsers, so only some browsers got it. Also, the negotiate request and the WebSocket could land on different replicas, and then the connection failed with a 404 (8 of 20 in my test).
 
-I fixed the toast with a Redis backplane, so a push reaches the browsers of both replicas. I fixed the connection by skipping negotiate and using only WebSocket. The backplane alone would not fix the 404, and skipping negotiate means there is no fallback transport. If Redis is down there is no toast. One thing I did not fix: the JSON files on the shared volume are not safe for two writers (I saw failed requests and lost writes), and a real fix needs a database, so I keep one replica for writing.
+I fixed the toast with a Redis backplane, so a push reaches the browsers of both replicas. I fixed the connection by skipping negotiate and using only WebSocket. The backplane alone would not fix the 404, and skipping negotiate means there is no fallback transport. If Redis is down there is no toast. At first the data was in JSON files on a shared volume, which were not safe for two writers. It is now in MySQL. When the replicas start together, a MySQL named lock lets only one of them create and fill the tables.

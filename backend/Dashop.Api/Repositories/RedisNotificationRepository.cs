@@ -8,7 +8,7 @@ using StackExchange.Redis;
 
 namespace Dashop.Api.Repositories;
 
-/// <summary>Reads the notification list from Redis. The consumer (a later part) pushes new items to the front with LPUSH.</summary>
+/// <summary>Reads the notification list from Redis. The consumer pushes new items to the front with LPUSH.</summary>
 public sealed class RedisNotificationRepository : INotificationRepository
 {
     private readonly IConnectionMultiplexer _redis;

@@ -4,12 +4,8 @@ dist/
 .angular/
 
 # Not needed to build the site
-.git/
-.vscode/
 proxy.conf.json
-*.md
 .editorconfig
 .prettierrc
-**/*.spec.ts
 Dockerfile
 .dockerignore

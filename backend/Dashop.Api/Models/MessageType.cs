@@ -1,8 +1,8 @@
 namespace Dashop.Api.Models;
 
 /// <summary>
-/// The board message types, stored in messages.json as the word. All messages are seeded samples:
-/// the board is read-only and no feature writes them.
+/// The board message types, stored in MySQL as the word. The API stores sample messages
+/// and those an admin writes; no feature writes them by itself.
 /// </summary>
 public enum MessageType
 {

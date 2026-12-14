@@ -8,7 +8,7 @@ public sealed record UserListQuery(string? Search, UserSortOptions Sort, int Pag
 {
     public const int MaxSearchLength = 100;
 
-    /// <summary>The choices of the "Show" dropdown (05-edit-user.png and 06-remove-user.png show 50 selected).</summary>
+    /// <summary>The choices of the "Show" dropdown.</summary>
     public static IReadOnlyList<int> AllowedPageSizes { get; } = [10, 25, 50, 100];
 
     public const int DefaultPageSize = 50;

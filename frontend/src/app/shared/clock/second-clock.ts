@@ -1,10 +1,4 @@
-import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
-
-/** Where "now" comes from, in milliseconds. Tests replace it, so they never depend on the real time. */
-export const NOW_MS = new InjectionToken<() => number>('NOW_MS', {
-  providedIn: 'root',
-  factory: () => () => Date.now(),
-});
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 
 /**
  * One clock for a whole screen part: a `now` signal that changes once per second, driven by ONE timer.
@@ -15,8 +9,7 @@ export const NOW_MS = new InjectionToken<() => number>('NOW_MS', {
  */
 @Injectable()
 export class SecondClock {
-  private readonly nowMs = inject(NOW_MS);
-  private readonly _now = signal(this.nowMs());
+  private readonly _now = signal(Date.now());
   private timer?: ReturnType<typeof setInterval>;
 
   /** The current time in milliseconds, updated about once per second while the clock runs. */
@@ -31,8 +24,8 @@ export class SecondClock {
     if (this.timer !== undefined) {
       return;
     }
-    this._now.set(this.nowMs());
-    this.timer = setInterval(() => this._now.set(this.nowMs()), 1000);
+    this._now.set(Date.now());
+    this.timer = setInterval(() => this._now.set(Date.now()), 1000);
   }
 
   stop(): void {

@@ -8,7 +8,7 @@ import { UserFormDialog } from './user-form-dialog/user-form-dialog';
 import { USER_PAGE_SIZES, UserInput, UserPageSize, UserRow } from './user.model';
 import { UsersStore } from './users.store';
 
-/** Admin settings > Users (04-admin-users.png). Lives inside the admin layout. */
+/** Admin settings > Users. Lives inside the admin layout. */
 @Component({
   selector: 'app-users-page',
   imports: [ReactiveFormsModule, SortButton, UserFormDialog, RemoveUserDialog],

@@ -5,13 +5,10 @@ obj/
 *.user
 *.suo
 
-# Frontend (frontend/.gitignore has the full Angular list)
+# Frontend
 node_modules/
 dist/
 .angular/
-
-# Data files: created at runtime by the seeders, never committed
-backend/Dashop.Api/Data/*.json
 
 # Editors and OS
 .idea/
@@ -22,7 +19,3 @@ Thumbs.db
 # Local environment overrides and logs. (.env itself IS committed: development-only values, see .env)
 .env.local
 *.log
-
-# Tests: kept on the developer's machine only, not part of the submitted repo
-backend/Dashop.Api.Tests/
-**/*.spec.ts

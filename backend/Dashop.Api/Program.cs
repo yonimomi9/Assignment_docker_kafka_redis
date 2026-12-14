@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Dashop.Api.Extensions;
 using Dashop.Api.Infrastructure;
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Middleware;
 using Dashop.Api.Repositories.Interfaces;
 
@@ -9,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
-    // Same JSON rules as the data files: enums as words ("Blocked"), Hebrew readable.
+    // JSON rules: enums as words ("Blocked"), Hebrew readable.
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 });
@@ -24,10 +25,8 @@ var app = builder.Build();
 app.Services.GetRequiredService<IKafkaProducer>();
 app.Services.GetRequiredService<INotificationRepository>(); // creates the Redis connection now (a wrong setting fails at start)
 
-// Create sample data files on first run.
-await app.Services.GetRequiredService<UsersSeeder>().SeedAsync();
-await app.Services.GetRequiredService<StationsSeeder>().SeedAsync();
-await app.Services.GetRequiredService<MessagesSeeder>().SeedAsync();
+// Create or update the MySQL tables and fill the empty ones, before anything reads them.
+await app.Services.GetRequiredService<DatabaseInitializer>().InitializeAsync();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
@@ -45,6 +44,3 @@ app.MapControllers();
 app.MapHub<NotificationsHub>(ServiceCollectionExtensions.HubPath);
 
 app.Run();
-
-// Lets the integration tests (WebApplicationFactory<Program>) start this exact app.
-public partial class Program;

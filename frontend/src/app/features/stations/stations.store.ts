@@ -9,7 +9,6 @@ import {
   StationSortBy,
   StationStatus,
 } from './station.model';
-import { NOW_MS } from '../../shared/clock/second-clock';
 import { StationsService } from './stations.service';
 
 /** Extra wait after an end time, because the server's clock can differ a little from the browser's. */
@@ -33,7 +32,6 @@ type LoadMode = 'replace' | 'refresh';
 @Injectable()
 export class StationsStore {
   private readonly service = inject(StationsService);
-  private readonly nowMs = inject(NOW_MS);
 
   private readonly _stations = signal<Station[]>([]);
   private readonly _loading = signal(false);
@@ -237,14 +235,14 @@ export class StationsStore {
     }
 
     const earliest = Math.min(...ends);
-    const delay = earliest + EXPIRY_MARGIN_MS - this.nowMs();
+    const delay = earliest + EXPIRY_MARGIN_MS - Date.now();
     if (delay <= 0) {
       return;
     }
 
     this.expiryTimer = setTimeout(() => {
       this.expiryTimer = undefined;
-      if (this.nowMs() >= earliest) {
+      if (Date.now() >= earliest) {
         this.handledEndMs = earliest; // refreshed for this end time once; do not ask again for it
       }
       this.refresh(); // ignored while another request runs; that request's answer plans again

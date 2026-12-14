@@ -30,6 +30,10 @@ public sealed class ExceptionHandlingMiddleware
         {
             await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict.", ex.Message);
         }
+        catch (DuplicateValueException ex) when (!context.Response.HasStarted)
+        {
+            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict.", ex.Message);
+        }
         catch (KafkaUnavailableException ex) when (!context.Response.HasStarted)
         {
             _logger.LogWarning(ex.InnerException, "Kafka did not confirm the message for {Method} {Path}", context.Request.Method, context.Request.Path);

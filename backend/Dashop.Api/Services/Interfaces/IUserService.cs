@@ -10,6 +10,9 @@ public interface IUserService
     /// </summary>
     Task<PagedResult<UserDto>> GetUsersAsync(UserListQuery query, CancellationToken ct = default);
 
+    /// <summary>One user. Unknown id: NotFoundException.</summary>
+    Task<UserDto> GetByIdAsync(int id, CancellationToken ct = default);
+
     /// <summary>Creates a user with the initial password from configuration. Duplicate username or email: ConflictException.</summary>
     Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken ct = default);
 

@@ -2,7 +2,7 @@ namespace Dashop.Api.Dtos;
 
 /// <summary>
 /// The columns the users list can be sorted by. This is the whitelist for ?sortBy=.
-/// Only Username has a sort arrow in the design (04-admin-users.png), so it is the only one.
+/// Only Username has a sort arrow on the screen, so it is the only one.
 /// </summary>
 public enum UserSortBy
 {

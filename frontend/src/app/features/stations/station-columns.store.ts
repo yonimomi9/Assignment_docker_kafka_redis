@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { STATION_COLUMNS, StationColumn, StationSortBy } from './station.model';
 
 /** The one localStorage key for this setting. */
-export const COLUMNS_STORAGE_KEY = 'dashop.stations.columns';
+const COLUMNS_STORAGE_KEY = 'dashop.stations.columns';
 
 /**
  * Which table columns are shown. A view setting only: no request to the server.
@@ -15,10 +15,6 @@ export class StationColumnsStore {
   readonly visible = this._visible.asReadonly();
   /** The shown columns, always in table order. */
   readonly columns = computed<StationColumn[]>(() => STATION_COLUMNS.filter((c) => this._visible().has(c.key)));
-
-  isVisible(key: StationSortBy): boolean {
-    return this._visible().has(key);
-  }
 
   /** Shows or hides one column. The last shown column cannot be hidden. */
   toggle(key: StationSortBy): void {

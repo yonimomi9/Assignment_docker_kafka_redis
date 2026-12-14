@@ -1,6 +1,6 @@
 import { Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
 
-/** "Remove user" confirm (06-remove-user.png). A native <dialog>, like the Add / Edit dialog. */
+/** "Remove user" confirm. A native <dialog>, like the Add / Edit dialog. */
 @Component({
   selector: 'app-remove-user-dialog',
   templateUrl: './remove-user-dialog.html',

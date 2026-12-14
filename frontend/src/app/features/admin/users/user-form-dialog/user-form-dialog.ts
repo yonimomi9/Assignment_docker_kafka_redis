@@ -6,7 +6,7 @@ import { UserFieldErrors, UserInput, UserRow } from '../user.model';
 const USERNAME_PATTERN = /^\s*[A-Za-z0-9._-]+\s*$/;
 
 /**
- * "Add user" / "Edit user" (05-edit-user.png). A native <dialog> opened with showModal(): the browser keeps the
+ * "Add user" / "Edit user". A native <dialog> opened with showModal(): the browser keeps the
  * focus inside it, Escape closes it, and the focus goes back to the button that opened it.
  */
 @Component({

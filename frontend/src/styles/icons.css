@@ -54,7 +54,7 @@
   --icon: url('/images/icons/edit-2.svg');
 }
 
-/* Admin settings sub-menu (04-admin-users.png). */
+/* Admin settings sub-menu. */
 .icon-admin-preferences {
   --icon: url('/images/admin-sidebar-icons/preferences-icon.svg');
 }

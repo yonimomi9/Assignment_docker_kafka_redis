@@ -84,6 +84,66 @@ public sealed class StationService : IStationService
         return new ReleaseStationsResponse(released.Count, skipped);
     }
 
+    public async Task<StationDto> GetByIdAsync(int id, CancellationToken ct = default) =>
+        StationDto.From(await FindAsync(id, ct));
+
+    public async Task<StationDto> CreateAsync(SaveStationRequest request, CancellationToken ct = default)
+    {
+        await EnsureMacIsFreeAsync(request.Mac, exceptId: null, ct);
+
+        var station = Station.CreateNew(request.Mac, request.Ip, request.SwitchDetails, request.OperatingSystem,
+            request.Faculty, request.BlockType);
+        return StationDto.From(await _stations.AddAsync(station, ct));
+    }
+
+    public async Task<StationDto> UpdateAsync(int id, SaveStationRequest request, CancellationToken ct = default)
+    {
+        var station = await FindAsync(id, ct);
+        await EnsureMacIsFreeAsync(request.Mac, exceptId: id, ct);
+
+        station.UpdateDetails(request.Mac, request.Ip, request.SwitchDetails, request.OperatingSystem,
+            request.Faculty, request.BlockType);
+        if (!await _stations.UpdateDetailsAsync(station, ct))
+        {
+            throw NotFound(id); // removed by someone else in the meantime
+        }
+
+        return StationDto.From(station);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        if (!await _stations.DeleteAsync(id, ct))
+        {
+            throw NotFound(id);
+        }
+    }
+
+    /// <summary>One station, with the same lazy expiry as the list.</summary>
+    private async Task<Station> FindAsync(int id, CancellationToken ct)
+    {
+        var station = await _stations.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        if (station.IsReleaseExpired(_time.GetUtcNow()))
+        {
+            station.Block();
+            await _stations.UpdateAsync([station], ct);
+        }
+
+        return station;
+    }
+
+    private async Task EnsureMacIsFreeAsync(string mac, int? exceptId, CancellationToken ct)
+    {
+        var wanted = mac.Trim();
+        var all = await _stations.GetAllAsync(ct);
+        if (all.Any(s => s.Id != exceptId && s.Mac.Equals(wanted, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ConflictException($"The MAC address \"{wanted}\" is already used by another station.");
+        }
+    }
+
+    private static NotFoundException NotFound(int id) => new($"There is no station with id {id}.");
+
     /// <summary>Sorts after filtering. Equal values keep a steady order by id. IP is compared by its numbers.</summary>
     private static IEnumerable<Station> Sort(IEnumerable<Station> stations, StationSortOptions sort)
     {

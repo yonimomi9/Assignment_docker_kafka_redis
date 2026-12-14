@@ -69,7 +69,7 @@
         <tbody>
           @for (item of store.items(); track item.id) {
             <tr>
-              <td><span class="badge {{ item.severity.toLowerCase() }}">{{ item.severity }}</span></td>
+              <td><app-severity-badge [severity]="item.severity" /></td>
               <td class="wrap">{{ item.title }}</td>
               <td class="wrap">{{ item.body }}</td>
               <td>{{ item.sentBy }}</td>

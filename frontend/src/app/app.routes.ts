@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
 
-// Pages that do not exist yet use the temporary stub page. Each later stage swaps its own route.
+// Pages without a design use the stub page.
 const stub = () => import('./features/stub/stub.page').then((m) => m.StubPage);
 
 const stations = () => import('./features/stations/stations.page').then((m) => m.StationsPage);
@@ -17,7 +17,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
-      { path: 'home', loadComponent: stub, data: { title: 'Home' } },
+      { path: 'home', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
       { path: 'tasks', loadComponent: stub, data: { title: 'Tasks' } },
       { path: 'stations', pathMatch: 'full', redirectTo: 'stations/blocked' },
       { path: 'stations/blocked', loadComponent: stations, data: { title: 'Stations', status: 'Blocked' } },

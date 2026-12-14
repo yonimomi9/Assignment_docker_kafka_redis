@@ -1,0 +1,70 @@
+<app-page-header title="Home" />
+
+<div class="counts">
+  @let stations = store.stations();
+  <a class="card count" routerLink="/stations/blocked">
+    <h2>Blocked stations</h2>
+    @if (stations.loading) {
+      <p class="note">Loading…</p>
+    } @else if (stations.failed) {
+      <p class="note error" role="alert">Could not load the stations.</p>
+    } @else {
+      <p class="value">{{ stations.data?.blocked }}</p>
+    }
+  </a>
+
+  <a class="card count" routerLink="/stations/released">
+    <h2>Released stations</h2>
+    @if (stations.loading) {
+      <p class="note">Loading…</p>
+    } @else if (stations.failed) {
+      <p class="note error" role="alert">Could not load the stations.</p>
+    } @else {
+      <p class="value">{{ stations.data?.released }}</p>
+    }
+  </a>
+
+  @if (store.isAdmin) {
+    @let users = store.userCount();
+    <a class="card count" routerLink="/admin/users">
+      <h2>Users</h2>
+      @if (users.loading) {
+        <p class="note">Loading…</p>
+      } @else if (users.failed) {
+        <p class="note error" role="alert">Could not load the users.</p>
+      } @else {
+        <p class="value">{{ users.data }}</p>
+      }
+    </a>
+  }
+</div>
+
+@if (store.isAdmin) {
+  @let notifications = store.notifications();
+  <section class="card">
+    <div class="list-header">
+      <h2>Latest notifications</h2>
+      <a class="open" routerLink="/admin/notifications">Open notifications</a>
+    </div>
+
+    @if (notifications.loading) {
+      <p class="note">Loading…</p>
+    } @else if (notifications.failed) {
+      <p class="note error" role="alert">Could not load the notifications.</p>
+    } @else {
+      <ul>
+        @for (item of notifications.data; track item.id) {
+          <li>
+            <app-severity-badge [severity]="item.severity" />
+            <span class="title">{{ item.title }}</span>
+            <span class="meta">{{ item.sentBy }}</span>
+            <!-- The API sends UTC. The date pipe shows it in the browser's own time zone. -->
+            <span class="meta">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</span>
+          </li>
+        } @empty {
+          <li class="note">No notifications yet</li>
+        }
+      </ul>
+    }
+  </section>
+}

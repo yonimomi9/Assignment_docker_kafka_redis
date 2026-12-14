@@ -22,6 +22,6 @@ public sealed class CreateNotificationRequest
     // null is allowed here only so that [Required] alone reports a missing severity.
     [Required(ErrorMessage = "severity is required.")]
     [AllowedValues("Info", "Warning", "Critical", null, ErrorMessage = "severity must be Info, Warning or Critical.")]
-    [JsonConverter(typeof(SeverityTextConverter))]
+    [JsonConverter(typeof(AnyValueAsTextConverter))]
     public string? Severity { get; init; }
 }

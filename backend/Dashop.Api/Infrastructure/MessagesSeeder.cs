@@ -1,22 +1,25 @@
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Dashop.Api.Infrastructure;
 
-/// <summary>Creates messages.json with the 8 sample messages from the design on first run. Does nothing if the file exists.</summary>
+/// <summary>Fills an empty messages table with the 8 sample messages from the design. Does nothing when the table has rows.</summary>
 public sealed class MessagesSeeder
 {
-    private readonly JsonFileStore<Message> _store;
+    private readonly IDbContextFactory<DashopDbContext> _contexts;
     private readonly TimeProvider _time;
 
-    public MessagesSeeder(JsonFileStore<Message> store, TimeProvider time)
+    public MessagesSeeder(IDbContextFactory<DashopDbContext> contexts, TimeProvider time)
     {
-        _store = store;
+        _contexts = contexts;
         _time = time;
     }
 
     public async Task SeedAsync(CancellationToken ct = default)
     {
-        if (_store.Exists())
+        await using var db = await _contexts.CreateDbContextAsync(ct);
+        if (await db.Messages.AnyAsync(ct))
         {
             return;
         }
@@ -40,6 +43,7 @@ public sealed class MessagesSeeder
             .Select((s, i) => new Message(samples.Length - i, s.Type, s.Text, now.AddMinutes(-15 * i)))
             .ToList();
 
-        await _store.WriteAllAsync(messages, ct);
+        db.Messages.AddRange(messages);
+        await db.SaveChangesAsync(ct);
     }
 }

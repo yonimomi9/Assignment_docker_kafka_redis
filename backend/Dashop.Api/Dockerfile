@@ -19,10 +19,6 @@ WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
-# The folder for the JSON data files. Made while we are still root, and given to the "app" user,
-# because the API writes users.json, stations.json and messages.json here.
-RUN mkdir Data && chown app:app Data
-
 COPY --from=build /out .
 
 # Not root: if the API were broken into, the attacker is not root in the container.

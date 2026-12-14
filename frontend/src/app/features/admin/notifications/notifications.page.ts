@@ -8,6 +8,7 @@ import {
   NotificationSeverity,
 } from './notification.model';
 import { NotificationsStore } from './notifications.store';
+import { SeverityBadge } from '../../../shared/ui/severity-badge/severity-badge';
 
 /** Not only spaces. (Validators.required accepts "   ", the API does not.) */
 const NOT_BLANK = /\S/;
@@ -18,7 +19,7 @@ const NOT_BLANK = /\S/;
  */
 @Component({
   selector: 'app-notifications-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, SeverityBadge],
   templateUrl: './notifications.page.html',
   styleUrl: './notifications.page.css',
   providers: [NotificationsStore],

@@ -3,15 +3,16 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dashop.Api.Infrastructure;
+using Dashop.Api.Infrastructure.Database;
 using Dashop.Api.Infrastructure.Options;
 using Dashop.Api.Middleware;
-using Dashop.Api.Models;
 using Dashop.Api.Repositories;
 using Dashop.Api.Repositories.Interfaces;
 using Dashop.Api.Services;
 using Dashop.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -24,31 +25,30 @@ public static class ServiceCollectionExtensions
     /// <summary>Where the live-toast hub listens. Also the only path where a token in the URL is accepted.</summary>
     public const string HubPath = "/hubs/notifications";
 
-    /// <summary>Registers the app's own services. Later stages add to this method.</summary>
+    /// <summary>Registers the app's own services.</summary>
     public static IServiceCollection AddDashop(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<DataOptions>(configuration.GetSection(DataOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.SectionName));
         services.Configure<RedisOptions>(configuration.GetSection(RedisOptions.SectionName));
 
-        // Singletons: shared by all requests (the file lock lives inside the store).
+        AddDashopDatabase(services, configuration);
+
+        // Singletons: shared by all requests.
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         services.AddSingleton<IKafkaProducer, KafkaProducer>();
         services.AddSingleton<IConnectionMultiplexer>(sp => CreateRedisConnection(sp));
         services.AddSingleton<INotificationRepository, RedisNotificationRepository>();
-        services.AddSingleton(sp => CreateStore<User>(sp, "users.json"));
-        services.AddSingleton<IUserRepository, JsonUserRepository>();
+        services.AddSingleton<IUserRepository, MySqlUserRepository>();
         services.AddSingleton<UsersSeeder>();
-        services.AddSingleton(sp => CreateStore<Station>(sp, "stations.json"));
-        services.AddSingleton<IStationRepository, JsonStationRepository>();
+        services.AddSingleton<IStationRepository, MySqlStationRepository>();
         services.AddSingleton<StationsSeeder>();
-        services.AddSingleton(sp => CreateStore<Message>(sp, "messages.json"));
-        services.AddSingleton<IMessageRepository, JsonMessageRepository>();
+        services.AddSingleton<IMessageRepository, MySqlMessageRepository>();
         services.AddSingleton<MessagesSeeder>();
+        services.AddSingleton<DatabaseInitializer>();
 
         // Scoped: one per request.
         services.AddScoped<IAuthService, AuthService>();
@@ -165,6 +165,18 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>A factory, not a scoped DbContext: the repositories are singletons.</summary>
+    private static void AddDashopDatabase(IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Dashop");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:Dashop must be set (env var ConnectionStrings__Dashop).");
+        }
+
+        services.AddDbContextFactory<DashopDbContext>(options => options.UseMySQL(connectionString));
+    }
+
     /// <summary>
     /// The one shared Redis connection. It does not throw when Redis is down: it keeps retrying in the background,
     /// so the API starts anyway and a call fails fast (a few seconds at most) instead of hanging.
@@ -197,12 +209,5 @@ public static class ServiceCollectionExtensions
         }
 
         return config;
-    }
-
-    private static JsonFileStore<T> CreateStore<T>(IServiceProvider sp, string fileName)
-    {
-        var folder = sp.GetRequiredService<IOptions<DataOptions>>().Value.Path;
-        var root = sp.GetRequiredService<IHostEnvironment>().ContentRootPath;
-        return new JsonFileStore<T>(Path.Combine(root, folder, fileName));
     }
 }

@@ -1,11 +1,8 @@
-using System.Text.Json.Serialization;
-
 namespace Dashop.Api.Models;
 
-/// <summary>A person who can log in. Stored in users.json.</summary>
+/// <summary>A person who can log in. Stored in the MySQL table "users".</summary>
 public sealed class User
 {
-    [JsonConstructor]
     public User(
         int id,
         string username,
@@ -40,10 +37,10 @@ public sealed class User
 
     public bool IsAdmin => HasRole(Models.Roles.Admin);
 
-    /// <summary>A new user. Segments start empty: they are not edited through the API (no design).</summary>
-    public static User CreateNew(int id, string username, string firstName, string lastName, string email,
+    /// <summary>A new user (the database gives the id). Segments start empty: they are not edited through the API.</summary>
+    public static User CreateNew(string username, string firstName, string lastName, string email,
         string passwordHash, IEnumerable<string> roles) =>
-        new(id, username.Trim(), firstName.Trim(), lastName.Trim(), email.Trim(), passwordHash, [.. roles], []);
+        new(0, username.Trim(), firstName.Trim(), lastName.Trim(), email.Trim(), passwordHash, [.. roles], []);
 
     /// <summary>Changes the fields of the Edit dialog. Roles change only when given. Password and segments stay.</summary>
     public void UpdateDetails(string username, string firstName, string lastName, string email, IEnumerable<string>? roles)

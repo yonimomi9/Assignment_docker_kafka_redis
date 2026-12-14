@@ -50,6 +50,30 @@ services:
       timeout: 3s
       retries: 10
 
+  mysql:
+    image: mysql:8.4.13
+    ports:
+      # For tools on this computer only; containers use mysql:3306 on the private network.
+      - "127.0.0.1:3306:3306"
+    environment:
+      # The image uses these only on the first start, when the volume is still empty.
+      MYSQL_DATABASE: dashop
+      MYSQL_USER: ${MYSQL_USER:?MYSQL_USER is missing, see the .env file}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is missing, see the .env file}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is missing, see the .env file}
+    volumes:
+      # The database files, so the data survives `down` and a new container.
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Healthy = our user can run a query in our database. -h 127.0.0.1 forces TCP: the temporary server of
+      # the first start has no TCP, so it does not count. $$ leaves the variable for the container's shell.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER -e 'SELECT 1' $$MYSQL_DATABASE"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # The first start creates the database files; failures during this time are not counted.
+      start_period: 60s
+
   api:
     build: ./backend/Dashop.Api
     # No "ports:" on purpose: two replicas cannot both take host port 5000. The browser reaches the API through the
@@ -59,18 +83,18 @@ services:
       # Same code as on your computer: there the addresses come from appsettings.Development.json (localhost).
       Kafka__BootstrapServers: kafka:29092
       Redis__ConnectionString: redis:6379
+      ConnectionStrings__Dashop: server=mysql;port=3306;database=dashop;user=${MYSQL_USER};password=${MYSQL_PASSWORD}
       # Secrets come from the .env file (development only). Compose stops with a message if one is missing.
       Jwt__Key: ${JWT_KEY:?JWT_KEY is missing, see the .env file}
       Seed__InitialPassword: ${SEED_INITIAL_PASSWORD:?SEED_INITIAL_PASSWORD is missing, see the .env file}
       # ASPNETCORE_ENVIRONMENT is not set on purpose: the container then runs as Production (no Swagger).
-    volumes:
-      # The JSON data files (users, stations, messages) live in a named volume, so they survive `down` and a rebuild.
-      - api-data:/app/Data
     depends_on:
-      # Wait until Kafka and Redis answer, not only until their containers have started.
+      # Wait until Kafka, Redis and MySQL answer, not only until their containers have started.
       kafka:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mysql:
         condition: service_healthy
 
   web:
@@ -88,4 +112,4 @@ services:
       - api
 
 volumes:
-  api-data:
+  mysql-data:

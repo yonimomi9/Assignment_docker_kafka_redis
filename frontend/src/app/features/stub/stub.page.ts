@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 
-/** Temporary: stands in for pages that are built in later stages. Stage 8 replaces it with basic designed pages. */
+/** Placeholder for the pages that have no design. The title comes from the route. */
 @Component({
   selector: 'app-stub-page',
   imports: [PageHeader],

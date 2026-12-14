@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Dashop.Api.Controllers;
 
 /// <summary>
-/// User administration. The role check is on the controller, so every users endpoint (also the ones added later)
+/// User administration. The role check is on the controller, so every users endpoint
 /// is Admin-only by default. A logged-in non-Admin gets 403 ProblemDetails, no token gets 401.
 /// </summary>
 [ApiController]
@@ -47,6 +47,11 @@ public class UsersController : ControllerBase
 
         return Ok(await _users.GetUsersAsync(query, ct));
     }
+
+    /// <summary>One user. 404 for an unknown id.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserDto>> GetById(int id, CancellationToken ct) =>
+        Ok(await _users.GetByIdAsync(id, ct));
 
     /// <summary>Creates a user with the initial password from configuration. 201 with the new user; 409 on a duplicate.</summary>
     [HttpPost]

@@ -65,4 +65,33 @@ public class StationsController : ControllerBase
     [HttpPost("release")]
     public async Task<ActionResult<ReleaseStationsResponse>> Release([FromBody] ReleaseStationsRequest request, CancellationToken ct) =>
         Ok(await _stations.ReleaseAsync(request, ct));
+
+    /// <summary>One station. 404 for an unknown id.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<StationDto>> GetById(int id, CancellationToken ct) =>
+        Ok(await _stations.GetByIdAsync(id, ct));
+
+    /// <summary>Creates a Blocked station. 201 with the new station; 409 for a used MAC.</summary>
+    [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<StationDto>> Create([FromBody] SaveStationRequest request, CancellationToken ct)
+    {
+        var station = await _stations.CreateAsync(request, ct);
+        return Created($"/api/stations/{station.Id}", station);
+    }
+
+    /// <summary>Changes the details, not status or release time. 404 / 409.</summary>
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<StationDto>> Update(int id, [FromBody] SaveStationRequest request, CancellationToken ct) =>
+        Ok(await _stations.UpdateAsync(id, request, ct));
+
+    /// <summary>Removes a station. 204; 404 for an unknown id.</summary>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _stations.DeleteAsync(id, ct);
+        return NoContent();
+    }
 }
