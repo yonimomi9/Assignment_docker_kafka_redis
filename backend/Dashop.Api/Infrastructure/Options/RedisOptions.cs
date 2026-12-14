@@ -1,6 +1,6 @@
 namespace Dashop.Api.Infrastructure.Options;
 
-/// <summary>Where Redis is and which list holds the notifications. Used by the read side now and the consumer later.</summary>
+/// <summary>Where Redis is and which list holds the notifications. Used by the read side and the consumer.</summary>
 public sealed class RedisOptions
 {
     public const string SectionName = "Redis";

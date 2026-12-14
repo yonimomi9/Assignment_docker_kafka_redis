@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
     /// <summary>Where the live-toast hub listens. Also the only path where a token in the URL is accepted.</summary>
     public const string HubPath = "/hubs/notifications";
 
-    /// <summary>Registers the app's own services. Later stages add to this method.</summary>
+    /// <summary>Registers the app's own services.</summary>
     public static IServiceCollection AddDashop(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));

@@ -1,6 +1,6 @@
 <section class="card">
   <div class="toolbar">
-    <!-- "Show" sits first in the row, as in 05-edit-user.png and 06-remove-user.png. -->
+    <!-- "Show" sits first in the row. -->
     <label for="user-page-size">Show</label>
     <select id="user-page-size" class="page-size" (change)="choosePageSize($event)">
       @for (size of pageSizes; track size) {

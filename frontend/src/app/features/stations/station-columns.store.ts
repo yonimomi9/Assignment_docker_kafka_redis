@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { STATION_COLUMNS, StationColumn, StationSortBy } from './station.model';
 
 /** The one localStorage key for this setting. */
-export const COLUMNS_STORAGE_KEY = 'dashop.stations.columns';
+const COLUMNS_STORAGE_KEY = 'dashop.stations.columns';
 
 /**
  * Which table columns are shown. A view setting only: no request to the server.

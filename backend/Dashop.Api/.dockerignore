@@ -7,8 +7,6 @@ appsettings.Development.json
 
 # Not part of the app
 .vs/
-.git/
-node_modules/
 *.http
 *.user
 Dockerfile

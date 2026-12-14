@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
 
-// Pages that do not exist yet use the temporary stub page. Each later stage swaps its own route.
+// Pages without a design use the stub page.
 const stub = () => import('./features/stub/stub.page').then((m) => m.StubPage);
 
 const stations = () => import('./features/stations/stations.page').then((m) => m.StationsPage);

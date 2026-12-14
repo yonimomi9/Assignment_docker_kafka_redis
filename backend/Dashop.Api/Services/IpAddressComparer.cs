@@ -4,7 +4,6 @@ namespace Dashop.Api.Services;
 
 /// <summary>
 /// Compares IP addresses by their numbers, not by their letters: 10.20.0.2 comes before 10.20.0.11.
-/// It is a small class with no dependencies, so it can be tested alone.
 /// Text that is not a valid IP address is placed after the valid ones and compared as plain text.
 /// </summary>
 public sealed class IpAddressComparer : IComparer<string?>

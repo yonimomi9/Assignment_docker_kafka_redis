@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Dashop.Api.Controllers;
 
 /// <summary>
-/// User administration. The role check is on the controller, so every users endpoint (also the ones added later)
+/// User administration. The role check is on the controller, so every users endpoint
 /// is Admin-only by default. A logged-in non-Admin gets 403 ProblemDetails, no token gets 401.
 /// </summary>
 [ApiController]

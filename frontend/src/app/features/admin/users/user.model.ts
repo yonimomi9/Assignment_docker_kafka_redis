@@ -23,7 +23,7 @@ export interface UsersQuery {
   pageSize?: UserPageSize;
 }
 
-/** The fields of the Add / Edit dialog (05-edit-user.png). Roles and segments are not edited (no design). */
+/** The fields of the Add / Edit dialog. Roles and segments are not edited (no design). */
 export interface UserInput {
   username: string;
   firstName: string;
