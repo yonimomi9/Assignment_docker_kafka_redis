@@ -47,7 +47,7 @@ The user is a student who wants to understand, check and see every step.
 7. End with 3 short check questions; keep the answers hidden until the user asks.
 8. Propose a commit message; only commit when the user asks.
 9. Structure over pixels: a reasonable design match is enough.
-10. Only build screens that have a design; stub pages stay stubs. **Exception:** the notifications screen is specified in text (`docs/TASK.md`), so build it with minimal styling.
+10. Only build screens that have a design; stub pages stay stubs. **Exceptions:** the notifications screen is specified in text (`docs/TASK.md`), so build it with minimal styling; the Home page (`/home`) was approved without a design.
 11. Logic first: less effort on polish, more on structure and the client-server flow.
 12. No automated tests. No real-browser pass unless asked; then check 1440 / 768 / 360.
 13. Code, identifiers, comments and commits in English. Explain in simple, short English; never write Hebrew in chat (the terminal cannot render it).

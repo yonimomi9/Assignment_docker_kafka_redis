@@ -17,7 +17,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
-      { path: 'home', loadComponent: stub, data: { title: 'Home' } },
+      { path: 'home', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
       { path: 'tasks', loadComponent: stub, data: { title: 'Tasks' } },
       { path: 'stations', pathMatch: 'full', redirectTo: 'stations/blocked' },
       { path: 'stations/blocked', loadComponent: stations, data: { title: 'Stations', status: 'Blocked' } },
